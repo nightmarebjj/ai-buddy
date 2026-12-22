@@ -20,6 +20,8 @@ app.use(cors({origin(origin,cb){if(!origin||allowed.includes(origin))return cb(n
 app.set("trust proxy",1);
 app.use(express.json({limit:"2mb"}));
 app.use(rateLimit({windowMs:15*60*1000,limit:1200,standardHeaders:true,legacyHeaders:false,skip:req=>['/health','/ready','/api/health','/api/ai/status'].includes(req.path)}));
+const authLimiter=rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:true,legacyHeaders:false,message:{error:"Too many sign-in attempts. Wait 15 minutes and try again."}});
+app.use(["/api/auth/login","/api/auth/register","/api/adult/login","/api/adult/register","/api/child/session","/api/child/register"],authLimiter);
 const asyncRoute=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 const schema=`
 CREATE TABLE IF NOT EXISTS parents(id UUID PRIMARY KEY, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, buddy_number TEXT UNIQUE, created_at TIMESTAMPTZ DEFAULT now());
