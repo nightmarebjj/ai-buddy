@@ -13,11 +13,11 @@ const app=express();
 const PORT=process.env.PORT||10000;
 const JWT_SECRET=process.env.JWT_SECRET;
 if(!JWT_SECRET) console.warn("JWT_SECRET is missing; auth endpoints will not start securely.");
-const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL?.includes("localhost")?false:{rejectUnauthorized:false},max:5});
+const pool=process.env.DATABASE_URL?new pg.Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes("localhost")?false:{rejectUnauthorized:false},max:5}):null;
 const allowed=(process.env.ALLOWED_ORIGINS||"https://ai-buddy-z5kz.onrender.com,http://localhost:5173").split(",").map(x=>x.trim());
 app.use(helmet({crossOriginResourcePolicy:{policy:"cross-origin"}}));
 app.use(cors({origin(origin,cb){if(!origin||allowed.includes(origin))return cb(null,true);cb(new Error("Origin not allowed"));},credentials:true}));
-app.use(express.json({limit:"32kb"}));
+app.use(express.json({limit:"18mb"}));
 app.use(rateLimit({windowMs:15*60*1000,limit:180,standardHeaders:true,legacyHeaders:false}));
 const asyncRoute=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 const schema=`
@@ -28,10 +28,10 @@ CREATE TABLE IF NOT EXISTS parent_instructions(id UUID PRIMARY KEY, child_id UUI
 CREATE TABLE IF NOT EXISTS link_requests(id UUID PRIMARY KEY, child_id UUID REFERENCES children(id) ON DELETE CASCADE, requester_email TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TIMESTAMPTZ DEFAULT now());
 `;
 let dbReady=false;
-async function init(){await pool.query(schema);dbReady=true;console.log("AI Buddy database ready");}
+async function init(){if(!pool){console.warn("DATABASE_URL is missing; database-backed features are disabled.");return;}await pool.query(schema);dbReady=true;console.log("AI Buddy database ready");}
 const auth=(req,res,next)=>{try{const h=req.headers.authorization||"";const token=h.startsWith("Bearer ")?h.slice(7):"";req.user=jwt.verify(token,JWT_SECRET);next()}catch{res.status(401).json({error:"Please sign in again."})}};
 const isParent=(req,res,next)=>req.user.role==="parent"?next():res.status(403).json({error:"Parent permission required."});
-app.get("/health",asyncRoute(async(req,res)=>{await pool.query("SELECT 1");res.json({ok:true,database:dbReady,service:"AI Buddy API"})}));
+app.get("/health",asyncRoute(async(req,res)=>{if(!pool||!dbReady)return res.status(503).json({ok:false,database:false,service:"AI Buddy API",missing:!pool?"DATABASE_URL":"database connection"});await pool.query("SELECT 1");res.json({ok:true,database:true,service:"AI Buddy API"})}));
 app.post("/api/auth/register",asyncRoute(async(req,res)=>{const email=String(req.body.email||"").trim().toLowerCase(),password=String(req.body.password||"");if(!/^\S+@\S+\.\S+$/.test(email)||password.length<10)return res.status(400).json({error:"Use a valid email and a password with at least 10 characters."});const id=crypto.randomUUID(),hash=await bcrypt.hash(password,12);try{await pool.query("INSERT INTO parents(id,email,password_hash) VALUES($1,$2,$3)",[id,email,hash])}catch(e){if(e.code==="23505")return res.status(409).json({error:"An account with that email already exists."});throw e}const token=jwt.sign({sub:id,role:"parent"},JWT_SECRET,{expiresIn:"7d"});res.status(201).json({token,parent:{id,email}})}));
 app.post("/api/auth/login",asyncRoute(async(req,res)=>{const email=String(req.body.email||"").trim().toLowerCase(),password=String(req.body.password||"");const q=await pool.query("SELECT id,email,password_hash FROM parents WHERE email=$1",[email]);if(!q.rowCount||!await bcrypt.compare(password,q.rows[0].password_hash))return res.status(401).json({error:"Email or password is incorrect."});const p=q.rows[0],token=jwt.sign({sub:p.id,role:"parent"},JWT_SECRET,{expiresIn:"7d"});res.json({token,parent:{id:p.id,email:p.email}})}));
 app.post("/api/children",auth,isParent,asyncRoute(async(req,res)=>{const name=String(req.body.name||"").trim().slice(0,50),ageBand=String(req.body.ageBand||"");if(!name||!["under13","13to17","adult"].includes(ageBand))return res.status(400).json({error:"Enter a name and choose an age group."});let code;for(let i=0;i<8;i++){code=String(100000+crypto.randomInt(0,900000));try{const id=crypto.randomUUID();const child=await pool.query("INSERT INTO children(id,parent_id,display_name,age_band,buddy_code) VALUES($1,$2,$3,$4,$5) RETURNING id,display_name,age_band,buddy_code",[id,req.user.sub,name,ageBand,code]);for(const game of ["brain-puzzles","creative-studio","dino-discovery","music-games"])await pool.query("INSERT INTO game_permissions(child_id,game_key,approved) VALUES($1,$2,false)",[id,game]);return res.status(201).json({child:child.rows[0]})}catch(e){if(e.code!=="23505")throw e}}res.status(500).json({error:"Could not create a Buddy profile. Try again."})}));
@@ -48,5 +48,38 @@ app.get("/api/child/permissions",childAuth,asyncRoute(async(req,res)=>{const q=a
 app.get("/api/child/instruction",childAuth,asyncRoute(async(req,res)=>{const q=await pool.query("SELECT instruction FROM parent_instructions WHERE child_id=$1 AND active=true ORDER BY created_at DESC LIMIT 1",[req.user.sub]);res.json({instruction:q.rows[0]?.instruction||null})}));
 app.post("/api/child/ask-parent",childAuth,asyncRoute(async(req,res)=>{const request=String(req.body.request||"").trim().slice(0,500);if(!request)return res.status(400).json({error:"Tell Buddy what you want to ask."});const q=await pool.query("SELECT parent_id FROM children WHERE id=$1",[req.user.sub]);if(!q.rowCount)return res.sendStatus(404);res.status(202).json({status:"pending",message:"Your request has been saved for the parent to review."})}));
 
+
+const aiReady=()=>Boolean(process.env.OPENAI_API_KEY);
+const childSafeInstructions="You are Buddy, a warm, patient, age-aware learning companion for a child. Guide the child through any activity one small step at a time. Ask what they want to do, explain clearly, encourage effort, and adapt to their age and skill. Never pretend to see, hear, or do something you cannot. Do not provide sexual content, dangerous instructions, self-harm guidance, illegal activity assistance, or instructions for bypassing parental controls. For cooking, tools, outdoor activities, purchases, downloads, sharing personal information, or anything with meaningful risk, pause and ask the child to get a parent or trusted grown-up. Parent instructions have priority over the child's preferences unless they conflict with safety or law. If a parent instruction says no, calmly enforce it. Keep replies concise and conversational, suitable for spoken aloud.";
+app.get("/api/ai/status",(req,res)=>res.json({ready:aiReady(),voice:"server-transcription",chat:"responses-api"}));
+app.post("/api/ai/chat",asyncRoute(async(req,res)=>{
+ if(!aiReady())return res.status(503).json({error:"Buddy's AI brain is not connected yet. A parent needs to add the OPENAI_API_KEY in the Render API service settings."});
+ const message=String(req.body.message||"").trim().slice(0,4000);
+ if(!message)return res.status(400).json({error:"Send a message first."});
+ const parentInstruction=String(req.body.parentInstruction||"").trim().slice(0,1000);
+ const activity=String(req.body.activity||"").trim().slice(0,100);
+ const instructions=childSafeInstructions+(parentInstruction?"\n\nPARENT INSTRUCTIONS (highest priority, except safety and law): "+parentInstruction:"")+(activity?"\n\nCURRENT ACTIVITY: "+activity:"");
+ const r=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{"Authorization":"Bearer "+process.env.OPENAI_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model:process.env.OPENAI_CHAT_MODEL||"gpt-6-luna",instructions,input:message,max_output_tokens:350})});
+ const data=await r.json();
+ if(!r.ok){console.error("AI response API error",r.status,data?.error?.type||"unknown");return res.status(502).json({error:"Buddy couldn't reach its AI service. Please try again in a moment."});}
+ const answer=data.output_text||data.output?.flatMap(x=>x.content||[]).find(x=>x.type==="output_text")?.text||"I didn't get a reply that time. Can you try again?";
+ res.json({reply:answer});
+}));
+app.post("/api/ai/transcribe",asyncRoute(async(req,res)=>{
+ if(!aiReady())return res.status(503).json({error:"Voice transcription needs the OPENAI_API_KEY in the Render API service settings."});
+ const audio=String(req.body.audio||"");
+ const mime=String(req.body.mimeType||"audio/webm").split(";")[0];
+ if(!audio||audio.length>16*1024*1024)return res.status(400).json({error:"The recording is empty or too large. Try a shorter recording."});
+ if(!["audio/webm","audio/ogg","audio/mp4","audio/mpeg","audio/wav"].includes(mime))return res.status(400).json({error:"This audio format is not supported."});
+ const bytes=Buffer.from(audio,"base64");
+ const form=new FormData();
+ form.append("file",new Blob([bytes],{type:mime}),"buddy-recording."+({ "audio/webm":"webm","audio/ogg":"ogg","audio/mp4":"m4a","audio/mpeg":"mp3","audio/wav":"wav"}[mime]));
+ form.append("model",process.env.OPENAI_TRANSCRIBE_MODEL||"gpt-4o-mini-transcribe");
+ const r=await fetch("https://api.openai.com/v1/audio/transcriptions",{method:"POST",headers:{"Authorization":"Bearer "+process.env.OPENAI_API_KEY},body:form});
+ const data=await r.json();
+ if(!r.ok){console.error("AI transcription API error",r.status,data?.error?.type||"unknown");return res.status(502).json({error:"I couldn't understand that recording. Please try again."});}
+ res.json({text:String(data.text||"").trim()});
+}));
+
 app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:"Something went wrong. Please try again."})});
-init().then(()=>app.listen(PORT,"0.0.0.0",()=>console.log("AI Buddy API listening on "+PORT))).catch(err=>{console.error("Database startup failed",err);process.exit(1)});
+init().catch(err=>{dbReady=false;console.error("Database startup failed; starting API in degraded mode",err)}).finally(()=>app.listen(PORT,"0.0.0.0",()=>console.log("AI Buddy API listening on "+PORT)));
