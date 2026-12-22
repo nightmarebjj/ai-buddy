@@ -125,7 +125,7 @@ app.post("/api/ai/transcribe",auth,needDatabase,asyncRoute(async(req,res)=>{
  form.append("model",process.env.OPENAI_TRANSCRIBE_MODEL||"gpt-4o-mini-transcribe");
  const r=await fetch("https://api.openai.com/v1/audio/transcriptions",{method:"POST",headers:{"Authorization":"Bearer "+process.env.OPENAI_API_KEY},body:form});
  const data=await r.json();
- if(!r.ok){console.error("AI transcription API error",r.status,data?.error?.type||"unknown");return res.status(502).json({error:"I couldn't understand that recording. Please try again."});}
+ if(!r.ok){const type=data?.error?.type||data?.error?.code||"unknown";console.error("AI transcription API error",r.status,type);if(r.status===429&&(type==="insufficient_quota"||data?.error?.code==="insufficient_quota"))return res.status(503).json({error:"Buddy voice is unavailable because the OpenAI API billing limit or credit balance has been reached. The app owner must update API billing or connect a funded key in Render."});return res.status(502).json({error:"I couldn't understand that recording. Please try again."});}
  res.json({text:String(data.text||"").trim()});
 }));
 
