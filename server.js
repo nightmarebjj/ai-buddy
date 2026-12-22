@@ -18,7 +18,7 @@ const allowed=(process.env.ALLOWED_ORIGINS||"https://ai-buddy-z5kz.onrender.com,
 app.use(helmet({crossOriginResourcePolicy:{policy:"cross-origin"}}));
 app.use(cors({origin(origin,cb){if(!origin||allowed.includes(origin))return cb(null,true);cb(new Error("Origin not allowed"));},credentials:true}));
 app.use(express.json({limit:"18mb"}));
-app.use(rateLimit({windowMs:15*60*1000,limit:180,standardHeaders:true,legacyHeaders:false}));
+app.use(rateLimit({windowMs:15*60*1000,limit:180,standardHeaders:true,legacyHeaders:false,skip:req=>['/health','/ready','/api/health','/api/ai/status'].includes(req.path)}));
 const asyncRoute=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 const schema=`
 CREATE TABLE IF NOT EXISTS parents(id UUID PRIMARY KEY, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, buddy_number TEXT UNIQUE, created_at TIMESTAMPTZ DEFAULT now());
