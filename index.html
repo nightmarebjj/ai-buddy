@@ -201,34 +201,17 @@ async function startVoice(){
  if(!voiceAllowed){toast('Ask a parent to enable voice in Parent Controls first.');return}
  if(!window.isSecureContext){$('#voiceStatus').textContent='Voice needs a secure HTTPS connection.';return}
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(SR){
-  try{
-   recognition=new SR();recognition.lang='en-US';recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=1;
-   voiceStarting=true;$('#talk').textContent='◼ Stop listening';$('#voiceStatus').textContent='Listening… speak now';
-   recognition.onresult=e=>{let heard='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)heard+=e.results[i][0].transcript}
-    if(heard.trim()){const q=heard.trim();$('#voiceStatus').textContent='I heard: '+q;showHomeChat();homeMsg('user',q);askRealBuddy(q).then(a=>{homeMsg('bot',a);speak(a)}).catch(err=>{homeMsg('bot',err.message);speak(err.message)})}};
-   recognition.onerror=e=>{$('#voiceStatus').textContent=voiceErrorMessage(e.error);voiceStarting=false};
-   recognition.onend=()=>{voiceStarting=false;recognition=null;$('#talk').textContent='🎙 Talk to Buddy';if($('#voiceStatus').textContent==='Listening… speak now')$('#voiceStatus').textContent='I did not catch that. Tap to try again.'};
-   recognition.start();return;
-  }catch(e){recognition=null;voiceStarting=false}
- }
- if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$('#voiceStatus').textContent='Audio recording is not supported in this browser.';return}
+ if(!SR){$('#voiceStatus').textContent='Voice input is not supported in this browser. Use Chrome or Edge for microphone conversations, or type to Buddy.';return}
  try{
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t));
-  mediaRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);recordedChunks=[];
-  mediaRecorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data)};
-  mediaRecorder.onstop=async()=>{
-   stream.getTracks().forEach(t=>t.stop());$('#talk').textContent='🎙 Talk to Buddy';$('#voiceStatus').textContent='Understanding what you said…';
-   try{const heard=await transcribeRecording(new Blob(recordedChunks,{type:mediaRecorder.mimeType||'audio/webm'}));if(!heard){$('#voiceStatus').textContent='I did not catch that. Try again.';return}
-    $('#voiceStatus').textContent='I heard: '+heard;showHomeChat();homeMsg('user',heard);const a=await askRealBuddy(heard);homeMsg('bot',a);speak(a);$('#voiceStatus').textContent='Ready when you are';
-   }catch(e){$('#voiceStatus').textContent=e.message;toast(e.message)}finally{voiceStarting=false}
-  };
-  mediaRecorder.onerror=()=>{$('#voiceStatus').textContent='Recording failed. Please try again.';stream.getTracks().forEach(t=>t.stop());voiceStarting=false;$('#talk').textContent='🎙 Talk to Buddy'};
-  mediaRecorder.start();voiceStarting=true;$('#talk').textContent='◼ Stop listening';$('#voiceStatus').textContent='Listening… tap Stop when you finish speaking';
- }catch(e){voiceStarting=false;$('#voiceStatus').textContent=e.name==='NotAllowedError'?'Microphone blocked. Allow microphone access for this site.':'Could not start the microphone. Check site permissions.'}
+  recognition=new SR();recognition.lang='en-US';recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=1;
+  voiceStarting=true;$('#talk').textContent='◼ Stop listening';$('#voiceStatus').textContent='Listening… speak now';
+  recognition.onresult=e=>{let heard='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)heard+=e.results[i][0].transcript}
+   if(heard.trim()){const q=heard.trim();$('#voiceStatus').textContent='I heard: '+q;showHomeChat();homeMsg('user',q);askRealBuddy(q).then(a=>{homeMsg('bot',a);speak(a)}).catch(err=>{homeMsg('bot',err.message);speak(err.message)})}};
+  recognition.onerror=e=>{$('#voiceStatus').textContent=voiceErrorMessage(e.error);voiceStarting=false};
+  recognition.onend=()=>{voiceStarting=false;recognition=null;$('#talk').textContent='🎙 Talk to Buddy';if($('#voiceStatus').textContent==='Listening… speak now')$('#voiceStatus').textContent='I did not catch that. Tap to try again.'};
+  recognition.start();
+ }catch(e){recognition=null;voiceStarting=false;$('#talk').textContent='🎙 Talk to Buddy';$('#voiceStatus').textContent='Could not start voice input. Check microphone permission and try again.'}
 }
-
 function showHomeChat(){ $('#homeChat').style.display='block';$('#homeInput').focus()}
 $('#type').onclick=showHomeChat;$('#askQuestion').onclick=showHomeChat;
 function homeMsg(who,t){const e=document.createElement('div');e.className='msg '+(who==='user'?'user':'bot');e.textContent=t;$('#homeMessages').append(e)}
