@@ -62,7 +62,7 @@ app.post("/api/adult/login",needDatabase,asyncRoute(async(req,res)=>{
 }));
 app.post("/api/child/register",needDatabase,asyncRoute(async(req,res)=>{
  const parentNumber=String(req.body.parentNumber||"").trim(),name=String(req.body.name||"").trim().slice(0,50),username=String(req.body.username||"").trim().toLowerCase(),password=String(req.body.password||""),ageBand=String(req.body.ageBand||"");
- if(!/^\\d{6}$/.test(parentNumber))return res.status(400).json({error:"Enter your parent's 6-digit Buddy number."});
+ if(!/^\d{6}$/.test(parentNumber))return res.status(400).json({error:"Enter your parent's 6-digit Buddy number."});
  if(!name||!/^[a-z0-9_.-]{3,24}$/.test(username)||password.length<8||!["under13","13to17"].includes(ageBand))return res.status(400).json({error:"Enter your name, a username (3–24 letters/numbers), a password with at least 8 characters, and an age group."});
  const parent=await pool.query("SELECT id FROM parents WHERE buddy_number=$1",[parentNumber]);
  if(!parent.rowCount)return res.status(404).json({error:"That parent Buddy number was not found. Ask your parent to check it."});
