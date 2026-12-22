@@ -92,8 +92,8 @@ async function loadCpuBuddy(){
   if(p.status==='progress'&&p.total)$('#connectionStatus').textContent='DOWNLOADING FREE AI '+Math.round(p.loaded/p.total*100)+'%';
  }});
  buddyEngine={kind:'transformers',generator};buddyModelReady=true;
- $('#connectionStatus').textContent='FREE AI READY ✓';
- $('#connectionStatus').title='Buddy is running locally on your device CPU. Model files are cached by your browser after download.';
+ $('#connectionStatus').textContent='FREE AI READY · CPU';
+ $('#connectionStatus').title='Buddy is running locally on your CPU. Responses may be slower without WebGPU. Chrome or Edge with hardware acceleration may be faster. Model files are cached after download.';
  return buddyEngine;
 }
 async function getBuddyEngine(){
@@ -136,9 +136,11 @@ async function askRealBuddy(q,activity='',onChunk=null){
   for await(const chunk of stream){const piece=chunk.choices?.[0]?.delta?.content||'';if(piece){answer+=piece;if(onChunk)onChunk(answer)}}
   answer=answer.trim()||'I’m here! Could you try asking that another way?';
  }else{
-  const output=await engine.generator(messages,{max_new_tokens:100,temperature:.45});
+  const {TextStreamer}=await getTransformers();let streamed='';
+  const streamer=new TextStreamer(engine.generator.tokenizer,{skip_prompt:true,skip_special_tokens:true,callback_function:piece=>{streamed+=piece;if(onChunk)onChunk(streamed)}});
+  const output=await engine.generator(messages,{max_new_tokens:100,temperature:.45,streamer});
   const generated=output?.[0]?.generated_text;
-  answer=(Array.isArray(generated)?generated.at(-1)?.content:generated)||'I’m here! Could you try asking that another way?';
+  answer=(Array.isArray(generated)?generated.at(-1)?.content:generated)||streamed||'I’m here! Could you try asking that another way?';
   answer=String(answer).trim();if(onChunk)onChunk(answer);
  }
  buddyConversation.push({role:'user',content:String(q)},{role:'assistant',content:answer});
