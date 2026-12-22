@@ -21,21 +21,61 @@ app.use(express.json({limit:"18mb"}));
 app.use(rateLimit({windowMs:15*60*1000,limit:180,standardHeaders:true,legacyHeaders:false}));
 const asyncRoute=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 const schema=`
-CREATE TABLE IF NOT EXISTS parents(id UUID PRIMARY KEY, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT now());
-CREATE TABLE IF NOT EXISTS children(id UUID PRIMARY KEY, parent_id UUID REFERENCES parents(id) ON DELETE CASCADE, display_name TEXT NOT NULL, age_band TEXT NOT NULL, buddy_code TEXT UNIQUE NOT NULL, created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS parents(id UUID PRIMARY KEY, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, buddy_number TEXT UNIQUE, created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS children(id UUID PRIMARY KEY, parent_id UUID REFERENCES parents(id) ON DELETE CASCADE, display_name TEXT NOT NULL, age_band TEXT NOT NULL, buddy_code TEXT UNIQUE NOT NULL, username TEXT, password_hash TEXT, created_at TIMESTAMPTZ DEFAULT now());
 CREATE TABLE IF NOT EXISTS game_permissions(child_id UUID REFERENCES children(id) ON DELETE CASCADE, game_key TEXT NOT NULL, approved BOOLEAN NOT NULL DEFAULT false, updated_at TIMESTAMPTZ DEFAULT now(), PRIMARY KEY(child_id,game_key));
 CREATE TABLE IF NOT EXISTS parent_instructions(id UUID PRIMARY KEY, child_id UUID REFERENCES children(id) ON DELETE CASCADE, instruction TEXT NOT NULL, active BOOLEAN NOT NULL DEFAULT true, created_at TIMESTAMPTZ DEFAULT now());
 CREATE TABLE IF NOT EXISTS link_requests(id UUID PRIMARY KEY, child_id UUID REFERENCES children(id) ON DELETE CASCADE, requester_email TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS adult_accounts(id UUID PRIMARY KEY, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, buddy_number TEXT UNIQUE NOT NULL, created_at TIMESTAMPTZ DEFAULT now());
 `;
 let dbReady=false;
-async function init(){if(!pool){console.warn("DATABASE_URL is missing; database-backed features are disabled.");return;}await pool.query(schema);dbReady=true;console.log("AI Buddy database ready");}
+async function init(){if(!pool){console.warn("DATABASE_URL is missing; database-backed features are disabled.");return;}await pool.query(schema);await pool.query("ALTER TABLE parents ADD COLUMN IF NOT EXISTS buddy_number TEXT");await pool.query("ALTER TABLE children ADD COLUMN IF NOT EXISTS username TEXT");await pool.query("ALTER TABLE children ADD COLUMN IF NOT EXISTS password_hash TEXT");await pool.query("UPDATE parents SET buddy_number=lpad((100000+floor(random()*900000))::int::text,6,'0') WHERE buddy_number IS NULL");await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS parents_buddy_number_unique ON parents(buddy_number)");await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS children_username_unique ON children(lower(username)) WHERE username IS NOT NULL");dbReady=true;console.log("AI Buddy database ready");}
 const auth=(req,res,next)=>{if(!JWT_SECRET)return res.status(503).json({error:"Parent account security is not configured yet."});try{const h=req.headers.authorization||"";const token=h.startsWith("Bearer ")?h.slice(7):"";req.user=jwt.verify(token,JWT_SECRET);next()}catch{res.status(401).json({error:"Please sign in again."})}};
 const isParent=(req,res,next)=>req.user.role==="parent"?next():res.status(403).json({error:"Parent permission required."});
 const needDatabase=(req,res,next)=>{if(!pool||!dbReady)return res.status(503).json({error:"Sign-in is not ready yet because the Buddy account database has not been connected. Please ask the app owner to finish the database setup."});next();};
 app.get("/health",(req,res)=>res.json({ok:true,service:"AI Buddy API",database:dbReady,ai:Boolean(process.env.OPENAI_API_KEY)}));
 app.get("/ready",asyncRoute(async(req,res)=>{if(!pool||!dbReady)return res.status(503).json({ok:false,database:false,missing:!pool?"DATABASE_URL":"database connection"});await pool.query("SELECT 1");res.json({ok:true,database:true})}));
-app.post("/api/auth/register",needDatabase,asyncRoute(async(req,res)=>{const email=String(req.body.email||"").trim().toLowerCase(),password=String(req.body.password||"");if(!/^\S+@\S+\.\S+$/.test(email)||password.length<10)return res.status(400).json({error:"Use a valid email and a password with at least 10 characters."});const id=crypto.randomUUID(),hash=await bcrypt.hash(password,12);try{await pool.query("INSERT INTO parents(id,email,password_hash) VALUES($1,$2,$3)",[id,email,hash])}catch(e){if(e.code==="23505")return res.status(409).json({error:"An account with that email already exists."});throw e}const token=jwt.sign({sub:id,role:"parent"},JWT_SECRET,{expiresIn:"7d"});res.status(201).json({token,parent:{id,email}})}));
-app.post("/api/auth/login",needDatabase,asyncRoute(async(req,res)=>{const email=String(req.body.email||"").trim().toLowerCase(),password=String(req.body.password||"");const q=await pool.query("SELECT id,email,password_hash FROM parents WHERE email=$1",[email]);if(!q.rowCount||!await bcrypt.compare(password,q.rows[0].password_hash))return res.status(401).json({error:"Email or password is incorrect."});const p=q.rows[0],token=jwt.sign({sub:p.id,role:"parent"},JWT_SECRET,{expiresIn:"7d"});res.json({token,parent:{id:p.id,email:p.email}})}));
+
+async function makeBuddyNumber(table){
+ for(let i=0;i<30;i++){
+  const number=String(100000+crypto.randomInt(0,900000));
+  const q=await pool.query("SELECT 1 FROM "+table+" WHERE buddy_number=$1",[number]);
+  if(!q.rowCount)return number;
+ }
+ throw new Error("Could not generate a unique Buddy number. Please try again.");
+}
+app.post("/api/adult/register",needDatabase,asyncRoute(async(req,res)=>{
+ const email=String(req.body.email||"").trim().toLowerCase(),password=String(req.body.password||"");
+ if(!/^\\S+@\\S+\\.\\S+$/.test(email)||password.length<10)return res.status(400).json({error:"Use a valid email and a password with at least 10 characters."});
+ const id=crypto.randomUUID(),hash=await bcrypt.hash(password,12),number=await makeBuddyNumber("adult_accounts");
+ try{await pool.query("INSERT INTO adult_accounts(id,email,password_hash,buddy_number) VALUES($1,$2,$3,$4)",[id,email,hash,number])}
+ catch(e){if(e.code==="23505")return res.status(409).json({error:"An account with that email already exists."});throw e}
+ const token=jwt.sign({sub:id,role:"adult"},JWT_SECRET,{expiresIn:"7d"});
+ res.status(201).json({token,account:{id,email,buddyNumber:number,role:"adult"}});
+}));
+app.post("/api/adult/login",needDatabase,asyncRoute(async(req,res)=>{
+ const email=String(req.body.email||"").trim().toLowerCase(),password=String(req.body.password||"");
+ const q=await pool.query("SELECT id,email,password_hash,buddy_number FROM adult_accounts WHERE email=$1",[email]);
+ if(!q.rowCount||!await bcrypt.compare(password,q.rows[0].password_hash))return res.status(401).json({error:"Email or password is incorrect."});
+ const a=q.rows[0],token=jwt.sign({sub:a.id,role:"adult"},JWT_SECRET,{expiresIn:"7d"});
+ res.json({token,account:{id:a.id,email:a.email,buddyNumber:a.buddy_number,role:"adult"}});
+}));
+app.post("/api/child/register",needDatabase,asyncRoute(async(req,res)=>{
+ const parentNumber=String(req.body.parentNumber||"").trim(),name=String(req.body.name||"").trim().slice(0,50),username=String(req.body.username||"").trim().toLowerCase(),password=String(req.body.password||""),ageBand=String(req.body.ageBand||"");
+ if(!/^\\d{6}$/.test(parentNumber))return res.status(400).json({error:"Enter your parent's 6-digit Buddy number."});
+ if(!name||!/^[a-z0-9_.-]{3,24}$/.test(username)||password.length<8||!["under13","13to17"].includes(ageBand))return res.status(400).json({error:"Enter your name, a username (3–24 letters/numbers), a password with at least 8 characters, and an age group."});
+ const parent=await pool.query("SELECT id FROM parents WHERE buddy_number=$1",[parentNumber]);
+ if(!parent.rowCount)return res.status(404).json({error:"That parent Buddy number was not found. Ask your parent to check it."});
+ const id=crypto.randomUUID(),hash=await bcrypt.hash(password,12),code=String(100000+crypto.randomInt(0,900000));
+ try{
+  const child=await pool.query("INSERT INTO children(id,parent_id,display_name,age_band,buddy_code,username,password_hash) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,display_name,age_band,username",[id,parent.rows[0].id,name,ageBand,code,username,hash]);
+  for(const game of ["brain-puzzles","creative-studio","dino-discovery","music-games"])await pool.query("INSERT INTO game_permissions(child_id,game_key,approved) VALUES($1,$2,false)",[id,game]);
+  const token=jwt.sign({sub:id,role:"child"},JWT_SECRET,{expiresIn:"30d"});
+  res.status(201).json({token,child:child.rows[0],buddyNumber:code});
+ }catch(e){if(e.code==="23505")return res.status(409).json({error:"That username is already taken. Choose another one."});throw e}
+}));
+app.post("/api/auth/register",needDatabase,asyncRoute(async(req,res)=>{const email=String(req.body.email||"").trim().toLowerCase(),password=String(req.body.password||"");if(!/^\S+@\S+\.\S+$/.test(email)||password.length<10)return res.status(400).json({error:"Use a valid email and a password with at least 10 characters."});const id=crypto.randomUUID(),hash=await bcrypt.hash(password,12);try{await pool.query("INSERT INTO parents(id,email,password_hash) VALUES($1,$2,$3)",[id,email,hash])}catch(e){if(e.code==="23505")return res.status(409).json({error:"An account with that email already exists."});throw e}const token=jwt.sign({sub:id,role:"parent"},JWT_SECRET,{expiresIn:"7d"});res.status(201).json({token,parent:{id,email,buddyNumber}})}));
+app.post("/api/auth/login",needDatabase,asyncRoute(async(req,res)=>{const email=String(req.body.email||"").trim().toLowerCase(),password=String(req.body.password||"");const q=await pool.query("SELECT id,email,password_hash,buddy_number FROM parents WHERE email=$1",[email]);if(!q.rowCount||!await bcrypt.compare(password,q.rows[0].password_hash))return res.status(401).json({error:"Email or password is incorrect."});const p=q.rows[0],token=jwt.sign({sub:p.id,role:"parent"},JWT_SECRET,{expiresIn:"7d"});res.json({token,parent:{id:p.id,email:p.email,buddyNumber:p.buddy_number}})}));
 app.post("/api/children",auth,isParent,needDatabase,asyncRoute(async(req,res)=>{const name=String(req.body.name||"").trim().slice(0,50),ageBand=String(req.body.ageBand||"");if(!name||!["under13","13to17","adult"].includes(ageBand))return res.status(400).json({error:"Enter a name and choose an age group."});let code;for(let i=0;i<8;i++){code=String(100000+crypto.randomInt(0,900000));try{const id=crypto.randomUUID();const child=await pool.query("INSERT INTO children(id,parent_id,display_name,age_band,buddy_code) VALUES($1,$2,$3,$4,$5) RETURNING id,display_name,age_band,buddy_code",[id,req.user.sub,name,ageBand,code]);for(const game of ["brain-puzzles","creative-studio","dino-discovery","music-games"])await pool.query("INSERT INTO game_permissions(child_id,game_key,approved) VALUES($1,$2,false)",[id,game]);return res.status(201).json({child:child.rows[0]})}catch(e){if(e.code!=="23505")throw e}}res.status(500).json({error:"Could not create a Buddy profile. Try again."})}));
 app.get("/api/children",auth,isParent,needDatabase,asyncRoute(async(req,res)=>{const q=await pool.query("SELECT id,display_name,age_band,buddy_code FROM children WHERE parent_id=$1 ORDER BY created_at",[req.user.sub]);res.json({children:q.rows})}));
 app.get("/api/children/:id/permissions",auth,isParent,needDatabase,asyncRoute(async(req,res)=>{const owned=await pool.query("SELECT id FROM children WHERE id=$1 AND parent_id=$2",[req.params.id,req.user.sub]);if(!owned.rowCount)return res.sendStatus(404);const q=await pool.query("SELECT game_key,approved FROM game_permissions WHERE child_id=$1 ORDER BY game_key",[req.params.id]);res.json({permissions:q.rows})}));
@@ -45,7 +85,7 @@ app.get("/api/children/:id/instructions",auth,isParent,needDatabase,asyncRoute(a
 app.get("/api/child/lookup/:code",needDatabase,asyncRoute(async(req,res)=>{const code=String(req.params.code||"");const q=await pool.query("SELECT id,display_name,age_band FROM children WHERE buddy_code=$1",[code]);if(!q.rowCount)return res.sendStatus(404);res.json({child:q.rows[0]})}));
 
 const childAuth=(req,res,next)=>{if(!JWT_SECRET)return res.status(503).json({error:"Child account security is not configured yet."});try{const h=req.headers.authorization||"";const token=h.startsWith("Bearer ")?h.slice(7):"";req.user=jwt.verify(token,JWT_SECRET);if(req.user.role!=="child")return res.sendStatus(403);next()}catch{res.status(401).json({error:"Enter your Buddy code again."})}};
-app.post("/api/child/session",needDatabase,asyncRoute(async(req,res)=>{const code=String(req.body.code||"").trim();const q=await pool.query("SELECT id,display_name,age_band FROM children WHERE buddy_code=$1",[code]);if(!q.rowCount)return res.status(404).json({error:"That Buddy number was not found. Ask your parent to check it."});const child=q.rows[0],token=jwt.sign({sub:child.id,role:"child"},JWT_SECRET,{expiresIn:"30d"});res.json({token,child})}));
+app.post("/api/child/session",needDatabase,asyncRoute(async(req,res)=>{const username=String(req.body.username||"").trim().toLowerCase(),password=String(req.body.password||"");const q=await pool.query("SELECT id,display_name,age_band,username,password_hash FROM children WHERE lower(username)=$1",[username]);if(!q.rowCount||!q.rows[0].password_hash||!await bcrypt.compare(password,q.rows[0].password_hash))return res.status(401).json({error:"Username or password is incorrect."});const child=q.rows[0],token=jwt.sign({sub:child.id,role:"child"},JWT_SECRET,{expiresIn:"30d"});res.json({token,child:{id:child.id,display_name:child.display_name,age_band:child.age_band,username:child.username}})}));
 app.get("/api/child/permissions",childAuth,needDatabase,asyncRoute(async(req,res)=>{const q=await pool.query("SELECT game_key,approved FROM game_permissions WHERE child_id=$1",[req.user.sub]);res.json({permissions:q.rows})}));
 app.get("/api/child/instruction",childAuth,needDatabase,asyncRoute(async(req,res)=>{const q=await pool.query("SELECT instruction FROM parent_instructions WHERE child_id=$1 AND active=true ORDER BY created_at DESC LIMIT 1",[req.user.sub]);res.json({instruction:q.rows[0]?.instruction||null})}));
 app.post("/api/child/ask-parent",childAuth,needDatabase,asyncRoute(async(req,res)=>{const request=String(req.body.request||"").trim().slice(0,500);if(!request)return res.status(400).json({error:"Tell Buddy what you want to ask."});const q=await pool.query("SELECT parent_id FROM children WHERE id=$1",[req.user.sub]);if(!q.rowCount)return res.sendStatus(404);res.status(202).json({status:"pending",message:"Your request has been saved for the parent to review."})}));
@@ -55,11 +95,11 @@ const aiReady=()=>Boolean(process.env.OPENAI_API_KEY);
 app.get("/api/health",(req,res)=>res.json({ok:true,service:"AI Buddy API",database:dbReady,ai:aiReady(),chatModel:process.env.OPENAI_CHAT_MODEL||"gpt-4.1-mini"}));
 const childSafeInstructions="You are Buddy, a warm, patient, age-aware learning companion for a child. Guide the child through any activity one small step at a time. Ask what they want to do, explain clearly, encourage effort, and adapt to their age and skill. Never pretend to see, hear, or do something you cannot. Do not provide sexual content, dangerous instructions, self-harm guidance, illegal activity assistance, or instructions for bypassing parental controls. For cooking, tools, outdoor activities, purchases, downloads, sharing personal information, or anything with meaningful risk, pause and ask the child to get a parent or trusted grown-up. Parent instructions have priority over the child's preferences unless they conflict with safety or law. If a parent instruction says no, calmly enforce it. Keep replies concise and conversational, suitable for spoken aloud.";
 app.get("/api/ai/status",(req,res)=>res.json({ready:aiReady(),voice:"server-transcription",chat:"responses-api"}));
-app.post("/api/ai/chat",asyncRoute(async(req,res)=>{
+app.post("/api/ai/chat",auth,needDatabase,asyncRoute(async(req,res)=>{
  if(!aiReady())return res.status(503).json({error:"Buddy's AI brain is not connected yet. A parent needs to add the OPENAI_API_KEY in the Render API service settings."});
  const message=String(req.body.message||"").trim().slice(0,4000);
  if(!message)return res.status(400).json({error:"Send a message first."});
- const parentInstruction=String(req.body.parentInstruction||"").trim().slice(0,1000);
+ let parentInstruction="";if(req.user.role==="child"){const p=await pool.query("SELECT pi.instruction FROM parent_instructions pi JOIN children c ON c.id=pi.child_id WHERE c.id=$1 AND pi.active=true ORDER BY pi.created_at DESC LIMIT 1",[req.user.sub]);parentInstruction=p.rows[0]?.instruction||"";}
  const activity=String(req.body.activity||"").trim().slice(0,100);
  const instructions=childSafeInstructions+(parentInstruction?"\n\nPARENT INSTRUCTIONS (highest priority, except safety and law): "+parentInstruction:"")+(activity?"\n\nCURRENT ACTIVITY: "+activity:"");
  const r=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{"Authorization":"Bearer "+process.env.OPENAI_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model:process.env.OPENAI_CHAT_MODEL||"gpt-4.1-mini",instructions,input:message,max_output_tokens:350})});
@@ -68,7 +108,7 @@ app.post("/api/ai/chat",asyncRoute(async(req,res)=>{
  const answer=data.output_text||data.output?.flatMap(x=>x.content||[]).find(x=>x.type==="output_text")?.text||"I didn't get a reply that time. Can you try again?";
  res.json({reply:answer});
 }));
-app.post("/api/ai/transcribe",asyncRoute(async(req,res)=>{
+app.post("/api/ai/transcribe",auth,needDatabase,asyncRoute(async(req,res)=>{
  if(!aiReady())return res.status(503).json({error:"Voice transcription needs the OPENAI_API_KEY in the Render API service settings."});
  const audio=String(req.body.audio||"");
  const mime=String(req.body.mimeType||"audio/webm").split(";")[0];
