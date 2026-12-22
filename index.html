@@ -119,37 +119,36 @@ async function getBuddyEngine(){
  return buddyEnginePromise;
 }
 
-async function askRealBuddy(q,activity=''){
- const engine=await getBuddyEngine();
+async function askRealBuddy(q,activity='',onChunk=null){
  const account=safeStoredJSON('buddyAccount',null);
  let parentInstruction='',parentReply='';
- if(account?.role==='child'){
-  try{const ir=await apiFetch('/api/child/instruction');const id=await ir.json();if(!ir.ok)throw new Error(id.error||'Could not verify parent instructions.');parentInstruction=id.instruction||'';parentReply=latestParentDecision}
-  catch(e){throw new Error('I can’t verify your parent’s instructions right now, so please ask a parent to check the connection before we continue.')}
- }
+ const parentCheck=account?.role==='child'?(async()=>{try{const ir=await apiFetch('/api/child/instruction');const id=await ir.json();if(!ir.ok)throw new Error(id.error||'Could not verify parent instructions.');parentInstruction=id.instruction||'';parentReply=latestParentDecision}catch(e){throw new Error('I can’t verify your parent’s instructions right now, so please ask a parent to check the connection before we continue.')}})():Promise.resolve();
+ const engine=await getBuddyEngine();
+ await parentCheck;
  const system='You are Buddy, a warm, patient, age-aware learning companion for a child. Help with any safe activity, not just coding. Guide one small step at a time, ask questions, explain simply, and encourage effort. Keep replies concise and natural when spoken aloud. Never claim to see, hear, browse, or perform actions you cannot. For cooking, tools, outdoor activities, purchases, downloads, sharing personal information, or meaningful risks, pause and tell the child to ask a parent or trusted grown-up. Never provide dangerous, sexual, self-harm, illegal, or privacy-invasive instructions. Parent instructions have priority over the child’s preferences, except safety and law. If the parent says no, calmly enforce it. If the parent response is unclear, ask the child to check with the parent rather than guessing.'+
  (account?.role==='child'?'\nThe user is a child. If exact age matters for safety, ask them to check with a parent.':'')+
  (parentInstruction?'\n\nACTIVE PARENT INSTRUCTIONS — HIGHEST PRIORITY: '+parentInstruction:'')+
  (parentReply?'\n\nPARENT’S LATEST RESPONSE — FOLLOW THIS DECISION: '+parentReply:'')+
  (activity?'\n\nCURRENT ACTIVITY: '+activity:'');
- const messages=[{role:'system',content:system},...buddyConversation.slice(-8),{role:'user',content:String(q)}];
+ const messages=[{role:'system',content:system},...buddyConversation.slice(-4),{role:'user',content:String(q)}];
  let answer='';
  if(engine.kind==='webllm'){
-  const result=await engine.engine.chat.completions.create({messages,temperature:.65,max_tokens:300});
-  answer=result.choices?.[0]?.message?.content?.trim()||'I’m here! Could you try asking that another way?';
+  const stream=await engine.engine.chat.completions.create({messages,temperature:.45,max_tokens:120,stream:true});
+  for await(const chunk of stream){const piece=chunk.choices?.[0]?.delta?.content||'';if(piece){answer+=piece;if(onChunk)onChunk(answer)}}
+  answer=answer.trim()||'I’m here! Could you try asking that another way?';
  }else{
-  const output=await engine.generator(messages,{max_new_tokens:220,temperature:.65});
+  const output=await engine.generator(messages,{max_new_tokens:100,temperature:.45});
   const generated=output?.[0]?.generated_text;
   answer=(Array.isArray(generated)?generated.at(-1)?.content:generated)||'I’m here! Could you try asking that another way?';
-  answer=String(answer).trim();
+  answer=String(answer).trim();if(onChunk)onChunk(answer);
  }
  buddyConversation.push({role:'user',content:String(q)},{role:'assistant',content:answer});
  if(buddyConversation.length>16)buddyConversation=buddyConversation.slice(-16);
  return answer;
 }
 
-function message(who,text){const el=document.createElement('div');el.className='msg '+(who==='user'?'user':'bot');el.textContent=text;$('#lessonMessages').append(el);$('#lessonMessages').scrollTop=$('#lessonMessages').scrollHeight}
-$('#chatSend').onclick=()=>{const i=$('#chatInput'),q=i.value.trim();if(!q)return;message('user',q);i.value='';askRealBuddy(q,activeName).then(a=>{message('bot',a);speak(a)}).catch(e=>{message('bot',e.message);speak(e.message)})};
+function message(who,text){const el=document.createElement('div');el.className='msg '+(who==='user'?'user':'bot');el.textContent=text;$('#lessonMessages').append(el);$('#lessonMessages').scrollTop=$('#lessonMessages').scrollHeight;return el}
+$('#chatSend').onclick=()=>{const i=$('#chatInput'),q=i.value.trim();if(!q)return;message('user',q);i.value='';const bubble=message('bot','Buddy is thinking…');askRealBuddy(q,activeName,t=>{bubble.textContent=t;$('#lessonMessages').scrollTop=$('#lessonMessages').scrollHeight}).then(a=>{bubble.textContent=a;speak(a)}).catch(e=>{bubble.textContent=e.message;speak(e.message)})};
 $('#chatInput').onkeydown=e=>{if(e.key==='Enter')$('#chatSend').click()};
 function renderGames(){const box=$('#gameList');box.innerHTML='';gameData.forEach(g=>{const c=document.createElement('div');c.className='game';c.innerHTML='<div class="game-icon">'+g[0]+'</div><div><b>'+g[1]+'</b><p>'+g[2]+'</p><span class="locked">'+(approved[g[1]]?'✓ Parent approved':'🔒 Parent approval needed')+'</span></div>';box.append(c)})}
 let selectedChildId='';
@@ -248,7 +247,7 @@ async function startVoice(){
    recognition=new SR();recognition.lang='en-US';recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=1;
    voiceStarting=true;$('#talk').textContent='◼ Stop listening';$('#voiceStatus').textContent='Listening… speak now';
    recognition.onresult=e=>{if(!voiceAllowed)return;let heard='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)heard+=e.results[i][0].transcript}
-    if(heard.trim()){const q=heard.trim();$('#voiceStatus').textContent='I heard: '+q;showHomeChat();homeMsg('user',q);askRealBuddy(q).then(a=>{homeMsg('bot',a);speak(a)}).catch(err=>{homeMsg('bot',err.message);speak(err.message)})}};
+    if(heard.trim()){const q=heard.trim();$('#voiceStatus').textContent='I heard: '+q;showHomeChat();homeMsg('user',q);askFromHome(q).catch(()=>{})}};
    recognition.onerror=e=>{$('#voiceStatus').textContent=voiceErrorMessage(e.error);voiceStarting=false};
    recognition.onend=()=>{voiceStarting=false;recognition=null;$('#talk').textContent='🎙 Talk to Buddy';if($('#voiceStatus').textContent==='Listening… speak now')$('#voiceStatus').textContent='I did not catch that. Tap to try again.'};
    recognition.start();return;
@@ -264,7 +263,7 @@ async function startVoice(){
   mediaRecorder.onstop=async()=>{
    stream.getTracks().forEach(t=>t.stop());$('#talk').textContent='🎙 Talk to Buddy';if(!voiceAllowed){chunks.length=0;$('#voiceStatus').textContent='Voice permission was turned off. Audio was discarded.';voiceStarting=false;return}$('#voiceStatus').textContent='Understanding your voice on this device…';
    try{const heard=await transcribeLocalRecording(new Blob(chunks,{type:mediaRecorder.mimeType||'audio/webm'}));if(!heard){$('#voiceStatus').textContent='I did not catch that. Try again.';return}
-    $('#voiceStatus').textContent='I heard: '+heard;showHomeChat();homeMsg('user',heard);const answer=await askRealBuddy(heard);homeMsg('bot',answer);speak(answer);$('#voiceStatus').textContent='Ready when you are';
+    $('#voiceStatus').textContent='I heard: '+heard;showHomeChat();homeMsg('user',heard);await askFromHome(heard);$('#voiceStatus').textContent='Ready when you are';
    }catch(e){$('#voiceStatus').textContent=e.message;toast(e.message)}finally{voiceStarting=false}
   };
   mediaRecorder.start();voiceStarting=true;$('#talk').textContent='◼ Stop listening';$('#voiceStatus').textContent='Listening… tap Stop when you finish speaking';
@@ -272,8 +271,9 @@ async function startVoice(){
 }
 function showHomeChat(){ $('#homeChat').style.display='block';$('#homeInput').focus()}
 $('#type').onclick=showHomeChat;$('#askQuestion').onclick=showHomeChat;
-function homeMsg(who,t){const e=document.createElement('div');e.className='msg '+(who==='user'?'user':'bot');e.textContent=t;$('#homeMessages').append(e)}
-$('#homeSend').onclick=()=>{const i=$('#homeInput'),q=i.value.trim();if(!q)return;homeMsg('user',q);i.value='';askRealBuddy(q).then(a=>{homeMsg('bot',a);speak(a)}).catch(e=>{homeMsg('bot',e.message);speak(e.message)})};
+function homeMsg(who,t){const e=document.createElement('div');e.className='msg '+(who==='user'?'user':'bot');e.textContent=t;$('#homeMessages').append(e);$('#homeMessages').scrollTop=$('#homeMessages').scrollHeight;return e}
+async function askFromHome(q){const bubble=homeMsg('bot','Buddy is thinking…');try{const a=await askRealBuddy(q,'',t=>{bubble.textContent=t;$('#homeMessages').scrollTop=$('#homeMessages').scrollHeight});bubble.textContent=a;speak(a);return a}catch(e){bubble.textContent=e.message;speak(e.message);throw e}}
+$('#homeSend').onclick=()=>{const i=$('#homeInput'),q=i.value.trim();if(!q)return;homeMsg('user',q);i.value='';askFromHome(q).catch(()=>{})};
 $('#homeInput').onkeydown=e=>{if(e.key==='Enter')$('#homeSend').click()};
 $('#sendParentQuestion').onclick=async()=>{const input=$('#childParentQuestion'),status=$('#parentQuestionStatus'),request=input.value.trim();if(!request){status.textContent='Write your question first.';return}const b=$('#sendParentQuestion');b.disabled=true;status.textContent='Sending your question…';try{const r=await apiFetch('/api/child/ask-parent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({request})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not send your question');input.value='';status.textContent='Sent to your parent. Buddy is still here to help while you wait.';toast('Your question was sent to your parent.')}catch(e){status.textContent=e.message}finally{b.disabled=false}};
 let parentResponseInFlight=false;async function checkParentResponse(){if(parentResponseInFlight||safeStoredJSON('buddyAccount',null)?.role!=='child')return;try{const r=await apiFetch('/api/child/parent-response');const d=await r.json();if(!r.ok||!d.response)return;parentResponseInFlight=true;const reply=d.response.response;latestParentDecision=reply;$('#childParentAsk').style.display='block';$('#parentQuestionStatus').textContent='Your parent replied: '+reply;homeMsg('bot','Your parent replied: '+reply);try{const a=await askRealBuddy('My parent has replied: '+reply+' Please help me understand and follow their answer.');homeMsg('bot',a);speak(a);latestParentDecision='';await apiFetch('/api/child/parent-response/'+encodeURIComponent(d.response.id)+'/ack',{method:'POST'});}catch(e){homeMsg('bot',e.message)}finally{parentResponseInFlight=false}}catch{parentResponseInFlight=false}}
