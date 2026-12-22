@@ -82,27 +82,43 @@ $('#adultAuthSubmit').onclick=()=>submitAuth(authMode==='login'?'/api/adult/logi
 $('#childAuthSubmit').onclick=()=>authMode==='login'?submitAuth('/api/child/session',{username:$('#childLoginUsername').value.trim(),password:$('#childLoginPassword').value},'child'):submitAuth('/api/child/register',{parentNumber:$('#childParentNumber').value.trim(),name:$('#childName').value.trim(),username:$('#childUsername').value.trim(),password:$('#childPassword').value,ageBand:$('#childAge').value},'child');
 async function refreshServiceStatus(){const badge=$('#connectionStatus');badge.textContent='FREE ON-DEVICE AI';badge.title='Buddy runs its language model on this device. No OpenAI key or paid AI API is used.';badge.style.color='#587b7c';try{const r=await fetch(API_BASE+'/api/health',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();badge.title='Free on-device AI. Account database: '+(d.database?'connected':'not connected')+'. AI replies run locally in this browser.'}catch{badge.title='Free on-device AI. Account server is currently unreachable; sign-in and parent sync may be unavailable.'}}
 
-let buddyEngine=null,buddyEnginePromise=null,buddyModelReady=false,buddyConversation=[],latestParentDecision='';
+let buddyEngine=null,buddyEnginePromise=null,buddyModelReady=false,buddyConversation=[],latestParentDecision='',transformersModule=null,localTranscriber=null;
 const BUDDY_MODEL='Qwen2.5-0.5B-Instruct-q4f16_1-MLC';
+async function getTransformers(){if(!transformersModule)transformersModule=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');return transformersModule}
+async function loadCpuBuddy(){
+ $('#connectionStatus').textContent='LOADING FREE CPU AI…';
+ const {pipeline}=await getTransformers();
+ const generator=await pipeline('text-generation','onnx-community/Qwen2.5-0.5B-Instruct',{dtype:'q4f16',device:'wasm',progress_callback:p=>{
+  if(p.status==='progress'&&p.total)$('#connectionStatus').textContent='DOWNLOADING FREE AI '+Math.round(p.loaded/p.total*100)+'%';
+ }});
+ buddyEngine={kind:'transformers',generator};buddyModelReady=true;
+ $('#connectionStatus').textContent='FREE AI READY ✓';
+ $('#connectionStatus').title='Buddy is running locally on your device CPU. Model files are cached by your browser after download.';
+ return buddyEngine;
+}
 async function getBuddyEngine(){
  if(buddyEngine)return buddyEngine;
  if(buddyEnginePromise)return buddyEnginePromise;
- if(!navigator.gpu)throw new Error('This device/browser does not support WebGPU. Try the latest Chrome or Edge on a supported device. Your account and activities still work.');
  buddyEnginePromise=(async()=>{
-  $('#connectionStatus').textContent='DOWNLOADING FREE AI…';
-  const webllm=await import('https://esm.run/@mlc-ai/web-llm');
-  const engine=await webllm.CreateMLCEngine(BUDDY_MODEL,{initProgressCallback:p=>{
-   const percent=Math.round((p.progress||0)*100);
-   $('#connectionStatus').textContent='LOADING FREE AI '+percent+'%';
-   $('#connectionStatus').title=p.text||'Downloading the free AI model to this device. The first download may take several minutes.';
-  }});
-  buddyEngine=engine;buddyModelReady=true;
-  $('#connectionStatus').textContent='FREE AI READY ✓';
-  $('#connectionStatus').title='Buddy is running on this device. Model cached for future visits.';
-  return engine;
- })().catch(e=>{buddyEnginePromise=null;$('#connectionStatus').textContent='FREE AI NOT READY';$('#connectionStatus').title=e.message;throw new Error('Free AI could not start: '+e.message+' Check WebGPU support, available memory, and your connection for the first model download.')});
+  if(navigator.gpu){
+   try{
+    $('#connectionStatus').textContent='STARTING FREE GPU AI…';
+    const webllm=await import('https://esm.run/@mlc-ai/web-llm');
+    const engine=await webllm.CreateMLCEngine(BUDDY_MODEL,{initProgressCallback:p=>{
+     $('#connectionStatus').textContent='LOADING FREE AI '+Math.round((p.progress||0)*100)+'%';
+     $('#connectionStatus').title=p.text||'Downloading the model to this device. The first download may take several minutes.';
+    }});
+    buddyEngine={kind:'webllm',engine};buddyModelReady=true;
+    $('#connectionStatus').textContent='FREE AI READY ✓';
+    $('#connectionStatus').title='Buddy is running locally on your GPU. Model cached for future visits.';
+    return buddyEngine;
+   }catch(e){console.warn('WebGPU unavailable; using local CPU inference',e);$('#connectionStatus').textContent='SWITCHING TO FREE CPU AI…'}
+  }
+  return await loadCpuBuddy();
+ })().catch(e=>{buddyEnginePromise=null;$('#connectionStatus').textContent='FREE AI NOT READY';$('#connectionStatus').title=e.message;throw new Error('Free AI could not start: '+e.message+' Check your internet for the first model download and close other heavy apps to free memory.')});
  return buddyEnginePromise;
 }
+
 async function askRealBuddy(q,activity=''){
  const engine=await getBuddyEngine();
  const account=safeStoredJSON('buddyAccount',null);
@@ -117,8 +133,16 @@ async function askRealBuddy(q,activity=''){
  (parentReply?'\n\nPARENT’S LATEST RESPONSE — FOLLOW THIS DECISION: '+parentReply:'')+
  (activity?'\n\nCURRENT ACTIVITY: '+activity:'');
  const messages=[{role:'system',content:system},...buddyConversation.slice(-8),{role:'user',content:String(q)}];
- const result=await engine.chat.completions.create({messages,temperature:.65,max_tokens:300});
- const answer=result.choices?.[0]?.message?.content?.trim()||'I’m here! Could you try asking that another way?';
+ let answer='';
+ if(engine.kind==='webllm'){
+  const result=await engine.engine.chat.completions.create({messages,temperature:.65,max_tokens:300});
+  answer=result.choices?.[0]?.message?.content?.trim()||'I’m here! Could you try asking that another way?';
+ }else{
+  const output=await engine.generator(messages,{max_new_tokens:220,temperature:.65});
+  const generated=output?.[0]?.generated_text;
+  answer=(Array.isArray(generated)?generated.at(-1)?.content:generated)||'I’m here! Could you try asking that another way?';
+  answer=String(answer).trim();
+ }
  buddyConversation.push({role:'user',content:String(q)},{role:'assistant',content:answer});
  if(buddyConversation.length>16)buddyConversation=buddyConversation.slice(-16);
  return answer;
@@ -201,20 +225,51 @@ function voiceErrorMessage(code){
  return messages[code]||'Voice input failed ('+code+'). Check microphone permission and try again.';
 }
 let mediaRecorder=null,recordedChunks=[];
+let mediaRecorder=null;
+async function transcribeLocalRecording(blob){
+ const {pipeline}=await getTransformers();
+ if(!localTranscriber){
+  $('#voiceStatus').textContent='Preparing free on-device speech recognition…';
+  localTranscriber=await pipeline('automatic-speech-recognition','onnx-community/whisper-tiny.en',{dtype:'q4',device:'wasm',progress_callback:p=>{if(p.status==='progress'&&p.total)$('#voiceStatus').textContent='DOWNLOADING VOICE MODEL '+Math.round(p.loaded/p.total*100)+'%'}});
+ }
+ const AudioCtx=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtx||!window.OfflineAudioContext)throw new Error('Local voice decoding is unavailable in this browser. You can still type to Buddy.');
+ const ctx=new AudioCtx();const decoded=await ctx.decodeAudioData(await blob.arrayBuffer());await ctx.close();
+ const offline=new OfflineAudioContext(1,Math.ceil(decoded.duration*16000),16000),source=offline.createBufferSource();
+ source.buffer=decoded;source.connect(offline.destination);source.start(0);
+ const rendered=await offline.startRendering(),result=await localTranscriber(rendered.getChannelData(0));
+ return String(result.text||'').trim();
+}
 async function startVoice(){
  if(!voiceAllowed){toast('Ask a parent to enable voice in Parent Controls first.');return}
  if(!window.isSecureContext){$('#voiceStatus').textContent='Voice needs a secure HTTPS connection.';return}
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){$('#voiceStatus').textContent='Voice input is not supported in this browser. Use Chrome or Edge for microphone conversations, or type to Buddy.';return}
+ if(SR){
+  try{
+   recognition=new SR();recognition.lang='en-US';recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=1;
+   voiceStarting=true;$('#talk').textContent='◼ Stop listening';$('#voiceStatus').textContent='Listening… speak now';
+   recognition.onresult=e=>{let heard='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)heard+=e.results[i][0].transcript}
+    if(heard.trim()){const q=heard.trim();$('#voiceStatus').textContent='I heard: '+q;showHomeChat();homeMsg('user',q);askRealBuddy(q).then(a=>{homeMsg('bot',a);speak(a)}).catch(err=>{homeMsg('bot',err.message);speak(err.message)})}};
+   recognition.onerror=e=>{$('#voiceStatus').textContent=voiceErrorMessage(e.error);voiceStarting=false};
+   recognition.onend=()=>{voiceStarting=false;recognition=null;$('#talk').textContent='🎙 Talk to Buddy';if($('#voiceStatus').textContent==='Listening… speak now')$('#voiceStatus').textContent='I did not catch that. Tap to try again.'};
+   recognition.start();return;
+  }catch(e){recognition=null;voiceStarting=false}
+ }
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$('#voiceStatus').textContent='This browser cannot record audio. You can still type to Buddy.';return}
  try{
-  recognition=new SR();recognition.lang='en-US';recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=1;
-  voiceStarting=true;$('#talk').textContent='◼ Stop listening';$('#voiceStatus').textContent='Listening… speak now';
-  recognition.onresult=e=>{let heard='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)heard+=e.results[i][0].transcript}
-   if(heard.trim()){const q=heard.trim();$('#voiceStatus').textContent='I heard: '+q;showHomeChat();homeMsg('user',q);askRealBuddy(q).then(a=>{homeMsg('bot',a);speak(a)}).catch(err=>{homeMsg('bot',err.message);speak(err.message)})}};
-  recognition.onerror=e=>{$('#voiceStatus').textContent=voiceErrorMessage(e.error);voiceStarting=false};
-  recognition.onend=()=>{voiceStarting=false;recognition=null;$('#talk').textContent='🎙 Talk to Buddy';if($('#voiceStatus').textContent==='Listening… speak now')$('#voiceStatus').textContent='I did not catch that. Tap to try again.'};
-  recognition.start();
- }catch(e){recognition=null;voiceStarting=false;$('#talk').textContent='🎙 Talk to Buddy';$('#voiceStatus').textContent='Could not start voice input. Check microphone permission and try again.'}
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t));
+  mediaRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);const chunks=[];
+  mediaRecorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  mediaRecorder.onerror=()=>{$('#voiceStatus').textContent='Microphone recording failed. Check site permission and try again.';stream.getTracks().forEach(t=>t.stop());voiceStarting=false;$('#talk').textContent='🎙 Talk to Buddy'};
+  mediaRecorder.onstop=async()=>{
+   stream.getTracks().forEach(t=>t.stop());$('#talk').textContent='🎙 Talk to Buddy';$('#voiceStatus').textContent='Understanding your voice on this device…';
+   try{const heard=await transcribeLocalRecording(new Blob(chunks,{type:mediaRecorder.mimeType||'audio/webm'}));if(!heard){$('#voiceStatus').textContent='I did not catch that. Try again.';return}
+    $('#voiceStatus').textContent='I heard: '+heard;showHomeChat();homeMsg('user',heard);const answer=await askRealBuddy(heard);homeMsg('bot',answer);speak(answer);$('#voiceStatus').textContent='Ready when you are';
+   }catch(e){$('#voiceStatus').textContent=e.message;toast(e.message)}finally{voiceStarting=false}
+  };
+  mediaRecorder.start();voiceStarting=true;$('#talk').textContent='◼ Stop listening';$('#voiceStatus').textContent='Listening… tap Stop when you finish speaking';
+ }catch(e){voiceStarting=false;$('#voiceStatus').textContent=e.name==='NotAllowedError'?'Microphone blocked. Allow microphone access for this site.':'Could not start the microphone. Check site permissions.'}
 }
 function showHomeChat(){ $('#homeChat').style.display='block';$('#homeInput').focus()}
 $('#type').onclick=showHomeChat;$('#askQuestion').onclick=showHomeChat;
