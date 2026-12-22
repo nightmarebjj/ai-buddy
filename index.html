@@ -97,4 +97,24 @@ $("#lessonNext").onclick=()=>{if(step<plan.length-1){step++;renderStep()}else{ad
 $("#chatSend").onclick=send;$("#chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
 document.querySelectorAll(".activity").forEach(b=>b.addEventListener("click",e=>{e.stopImmediatePropagation();start(b.dataset.name||"Learning adventure")},true));
 })();
+</script><script>
+(()=>{
+const $=s=>document.querySelector(s);
+let pyodide=null;
+$("#runPython").addEventListener("click",async()=>{
+ const btn=$("#runPython"),out=$("#pythonOutput"),status=$("#pythonStatus");
+ btn.disabled=true;status.textContent="Starting Python 3…";out.textContent="";
+ try{
+  if(!window.loadPyodide){await new Promise((resolve,reject)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js";sc.onload=resolve;sc.onerror=reject;document.head.append(sc)})}
+  if(!pyodide)pyodide=await loadPyodide();
+  const lines=[];pyodide.setStdout({batched:line=>lines.push(line)});
+  await pyodide.runPythonAsync($("#pythonCode").value);
+  out.textContent=lines.join("\n")||"Your program finished. Add print() to show something here.";
+  status.textContent="Python 3 · Finished";
+ }catch(e){out.textContent=String(e);status.textContent="Let's fix that error together."}
+ finally{btn.disabled=false}
+});
+$("#resetPython").addEventListener("click",()=>{$("#pythonCode").value='name = "Buddy"\nprint("Hello, " + name + "!")\nfor number in range(1, 4):\n    print("Python level", number)';$("#pythonOutput").textContent="Example restored.";$("#pythonStatus").textContent="Ready to run."});
+$("#codingHint").addEventListener("click",()=>{$("#codingTip").textContent=$("#pythonCode").value.includes("for ")?"A for loop repeats instructions. Try changing range(1, 4) to range(1, 6).":"The print() command displays information. Try printing your favorite animal."});
+})();
 </script></body></html>
