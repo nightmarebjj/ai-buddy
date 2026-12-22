@@ -71,13 +71,95 @@ function setToggle(id,on){$(id).classList.toggle('on',on)}
 setToggle('#voiceToggle',voiceAllowed);setToggle('#speakToggle',speakAllowed);
 $('#voiceToggle').onclick=()=>{voiceAllowed=!voiceAllowed;localStorage.setItem('buddyVoiceAllowed',voiceAllowed);setToggle('#voiceToggle',voiceAllowed)};
 $('#speakToggle').onclick=()=>{speakAllowed=!speakAllowed;localStorage.setItem('buddySpeakAllowed',speakAllowed);setToggle('#speakToggle',speakAllowed)};
-function speak(t){if(!speakAllowed||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.96;$('#buddy').classList.add('talking');u.onend=()=>$('#buddy').classList.remove('talking');speechSynthesis.speak(u)}
+let recognition=null,voiceStarting=false,voiceTurn=0;
+function speak(t){
+ if(!speakAllowed)return;
+ if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){
+  $('#voiceStatus').textContent='Spoken replies are unavailable in this browser.';return;
+ }
+ const synth=window.speechSynthesis,turn=++voiceTurn;
+ synth.cancel();
+ const say=()=>{
+  if(turn!==voiceTurn)return;
+  const u=new SpeechSynthesisUtterance(String(t));
+  u.lang='en-US';u.rate=.94;u.pitch=1.04;
+  const voices=synth.getVoices();
+  const voice=voices.find(v=>/^en-US/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang));
+  if(voice)u.voice=voice;
+  $('#buddy').classList.add('talking');
+  u.onend=()=>{if(turn===voiceTurn)$('#buddy').classList.remove('talking')};
+  u.onerror=()=>{if(turn===voiceTurn){$('#buddy').classList.remove('talking');$('#voiceStatus').textContent='I could not play the voice. Check your device sound.'}};
+  synth.speak(u);
+ };
+ if(synth.getVoices().length)say();
+ else{
+  const ready=()=>{synth.removeEventListener('voiceschanged',ready);say()};
+  synth.addEventListener('voiceschanged',ready,{once:true});
+  setTimeout(()=>{synth.removeEventListener('voiceschanged',ready);say()},900);
+ }
+}
+function voiceErrorMessage(code){
+ const messages={
+  'not-allowed':'Microphone blocked. Allow microphone access for this site in your browser settings.',
+  'service-not-allowed':'Your browser blocked its speech service. Try Chrome or Edge.',
+  'audio-capture':'No microphone was found. Connect or enable a microphone.',
+  'no-speech':'I did not hear anything. Try again a little closer to the microphone.',
+  'network':'Speech recognition could not connect. Check your internet and try again.',
+  'aborted':'Listening stopped.'
+ };
+ return messages[code]||'Voice input failed ('+code+'). Check microphone permission and try again.';
+}
+function startVoice(){
+ if(!voiceAllowed){toast('Ask a parent to enable voice in Parent Controls first.');return}
+ if(!window.isSecureContext){$('#voiceStatus').textContent='Voice needs a secure HTTPS connection.';return}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){
+  $('#voiceStatus').textContent='This browser cannot listen for speech. Open Buddy in Chrome or Edge for voice input.';
+  toast('Voice input is not supported by this browser.');
+  return;
+ }
+ if(recognition){try{recognition.abort()}catch{} recognition=null}
+ try{
+  recognition=new SR();
+  recognition.lang='en-US';
+  recognition.continuous=false;
+  recognition.interimResults=true;
+  recognition.maxAlternatives=1;
+  voiceStarting=true;
+  $('#talk').textContent='◼ Stop listening';
+  $('#voiceStatus').textContent='Listening… speak now';
+  recognition.onresult=e=>{
+   let finalText='';
+   for(let i=e.resultIndex;i<e.results.length;i++){
+    const phrase=e.results[i][0].transcript;
+    if(e.results[i].isFinal)finalText+=phrase;
+   }
+   if(finalText.trim()){
+    const q=finalText.trim();
+    $('#voiceStatus').textContent='I heard: '+q;
+    showHomeChat();homeMsg('user',q);
+    const a=reply(q);
+    setTimeout(()=>{homeMsg('bot',a);speak(a)},180);
+   }
+  };
+  recognition.onerror=e=>{$('#voiceStatus').textContent=voiceErrorMessage(e.error);voiceStarting=false};
+  recognition.onend=()=>{
+   voiceStarting=false;recognition=null;$('#talk').textContent='🎙 Talk to Buddy';
+   if($('#voiceStatus').textContent==='Listening… speak now')$('#voiceStatus').textContent='I did not catch that. Tap to try again.';
+  };
+  recognition.start();
+ }catch(err){
+  voiceStarting=false;recognition=null;$('#talk').textContent='🎙 Talk to Buddy';
+  $('#voiceStatus').textContent='Could not start the microphone. Check site permissions and try again.';
+ }
+}
+
 function showHomeChat(){ $('#homeChat').style.display='block';$('#homeInput').focus()}
 $('#type').onclick=showHomeChat;$('#askQuestion').onclick=showHomeChat;
 function homeMsg(who,t){const e=document.createElement('div');e.className='msg '+(who==='user'?'user':'bot');e.textContent=t;$('#homeMessages').append(e)}
 $('#homeSend').onclick=()=>{const i=$('#homeInput'),q=i.value.trim();if(!q)return;homeMsg('user',q);i.value='';const a=reply(q);setTimeout(()=>{homeMsg('bot',a);speak(a)},180)};
 $('#homeInput').onkeydown=e=>{if(e.key==='Enter')$('#homeSend').click()};
-$('#talk').onclick=()=>{if(!voiceAllowed){toast('Ask a parent to enable voice in Parent Controls first.');return}const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('Voice input is not supported in this browser. Try Chrome.');return}recognition=new SR();recognition.lang='en-US';recognition.interimResults=false;$('#voiceStatus').textContent='Listening…';recognition.onresult=e=>{const q=e.results[0][0].transcript;$('#voiceStatus').textContent='You said: '+q;showHomeChat();homeMsg('user',q);const a=reply(q);setTimeout(()=>{homeMsg('bot',a);speak(a)},180)};recognition.onerror=()=>$('#voiceStatus').textContent='Could not hear that. Try again.';recognition.onend=()=>{if($('#voiceStatus').textContent==='Listening…')$('#voiceStatus').textContent='Ready when you are'};recognition.start()};
+$('#talk').onclick=()=>{if(voiceStarting&&recognition){try{recognition.stop()}catch{};return}startVoice()};
 $('#buddy').onclick=()=>{$('#buddy').classList.add('wave');setTimeout(()=>$('#buddy').classList.remove('wave'),1200);speak('Hey there! What should we explore today?')};
 renderActivities();renderGames();renderPermissions();
 </script></body></html>
