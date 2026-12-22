@@ -225,7 +225,6 @@ function voiceErrorMessage(code){
  return messages[code]||'Voice input failed ('+code+'). Check microphone permission and try again.';
 }
 let mediaRecorder=null,recordedChunks=[];
-let mediaRecorder=null;
 async function transcribeLocalRecording(blob){
  const {pipeline}=await getTransformers();
  if(!localTranscriber){
