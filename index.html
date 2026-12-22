@@ -212,5 +212,5 @@ async function refreshParentRequests(){if(safeStoredJSON('buddyAccount',null)?.r
 setInterval(refreshParentRequests,8000);
 $('#talk').onclick=()=>{if(voiceStarting){if(recognition){try{recognition.stop()}catch{}}else if(mediaRecorder&&mediaRecorder.state==='recording')mediaRecorder.stop();return}startVoice()};
 $('#buddy').onclick=()=>{$('#buddy').classList.add('wave');setTimeout(()=>$('#buddy').classList.remove('wave'),1200);speak('Hey there! What should we explore today?')};
-renderActivities();renderGames();renderPermissions();updateAccount();if(!localStorage.getItem('buddyToken')){openAuth()}else{loadAccountControls().catch(e=>{console.error('Could not restore Buddy account data',e);toast('Could not load your account settings. Please sign in again.')})}refreshServiceStatus();setInterval(refreshServiceStatus,45000);
+renderActivities();renderGames();renderPermissions();updateAccount();if(!localStorage.getItem('buddyToken')){openAuth()}else{$('#authOverlay').classList.remove('open');loadAccountControls().catch(e=>{console.error('Could not restore Buddy account data',e);toast('Could not load your account settings. Please sign in again.')})}refreshServiceStatus();setInterval(refreshServiceStatus,45000);
 </script></body></html>
