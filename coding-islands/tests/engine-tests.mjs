@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const server = readFileSync(new URL("../local-app/server.py", import.meta.url), "utf8");
 const script = html.slice(html.indexOf("<script>") + 8, html.indexOf("</script>"));
 
 function section(start, end) {
@@ -142,6 +143,9 @@ assert.ok(aiSystem.includes("put theme <theme> first"), "AI can choose a backdro
 assert.ok(aiSystem.includes("no more than 120 individual things"), "AI knows the object limit");
 assert.ok(script.includes("island.name,p.theme"), "scene themes reach the backdrop renderer");
 assert.ok(script.includes("num_predict:1000"), "AI output budget is capped for speed");
+assert.ok(server.includes('HOST = "127.0.0.1"'), "local AI proxy is bound to this computer only");
+assert.ok(server.includes("max(\n                1000,"), "local Ollama proxy uses the faster output cap");
+assert.ok(server.includes("threading.Thread(target=refresh_index_from_github, daemon=True).start()"), "local page updates do not block startup");
 assert.ok(script.includes("for(let attempt=0;attempt<2;attempt++)"), "AI repair loop is limited to two passes");
 for (const action of ["fly", "jump", "swim", "hop", "run", "sing", "roar", "dance", "climb", "talk"]) {
   assert.ok(html.includes("@keyframes act-" + action), "animation exists for " + action);
@@ -154,4 +158,4 @@ assert.ok(script.includes('size==="huge"?1.6'), "3D shapes support huge size");
 assert.ok(script.includes("themeGround[groundTheme]"), "scene themes tint the playable ground");
 assert.ok(script.includes("sceneTheme.includes(key)"), "named worlds infer their ground theme");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 76} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 79} checks.`);
