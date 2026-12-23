@@ -177,7 +177,7 @@ const themedCode = engine.removeUnrequestedWorld("world Forest\n theme forest\na
 assert.equal(themedCode, " theme forest\nanimal Dragon");
 assert.equal(engine.parse(themedCode).island.props.theme, "forest");
 const namedIconCode = engine.removeUnrequestedWorld("world My World\nanimal Rex\n icon dragon", "make a dragon named Rex");
-assert.equal(namedIconCode, "animal Rex\\n icon dragon");
+assert.equal(namedIconCode, "animal Rex\n icon dragon");
 assert.equal(engine.parse(namedIconCode).items.at(-1).props.icon, "dragon");
 assert.equal(engine.removeUnrequestedWorld("world Dragon World\nanimal Rex", "make a dragon world"), "world Dragon World\nanimal Rex");
 assert.equal(engine.removeUnrequestedWorld("island My Island\nbuilding Dojo", "make a jiujitsu dojo"), "building Dojo");
