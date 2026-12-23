@@ -208,9 +208,9 @@ function normaliseForInstantRun(source){
   if(sizeMatch){const word=sizeMatch[1].toLowerCase();size=/giant|huge|enormous/.test(word)?"huge":/tiny|little|small/.test(word)?"small":"big";value=value.replace(sizeMatch[0]," ").replace(/\s+/g," ").trim();}
   for(const [word,action] of Object.entries(abilityMap)){
    const re=new RegExp("\\b"+word+"\\b","i");
-   if(re.test(value)){ability=action;value=value.replace(re," ").replace(/\s+/g," ").trim();break;}
+   if(re.test(value)){if(!ability)ability=action;value=value.replace(re," ").replace(/\\s+/g," ").trim();}
   }
-  value=value.replace(/\b(that|which)\s*$/i,"").trim();
+  value=value.replace(/\\b(and|that|which)\\b/ig," ").replace(/\\s+/g," ").trim();
   if(!value)return;
   const type=forcedType||typeFor(value);
   if(type==="object"&&/\b(mat|jiu.?jitsu)\b/i.test(value)){
