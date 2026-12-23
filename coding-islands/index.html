@@ -53,7 +53,7 @@ function parse(source){
    else if(/^[a-z][\w-]*(?:\s+[\w-]+)+$/i.test(t)){type="object";name=t;}
    else{problems.push({line:n,message:"Give your thing a name, like jiujitsu mat, or start with island, character, animal, object, tree, or flower."});current=null;return;}
   }
-  if(type==="island"&&island){problems.push({line:n,message:"This version builds one island at a time. Put all your friends and objects on the first island."});current=null;return;}
+  if(type==="island"&&island){current=island;return;}
   current={type,name,props:{},line:n};items.push(current);if(current.type==="island"&&!island)island=current;
  });
  if(!island)problems.push({line:1,message:"Add an island first, like: island Sunny Island"});
