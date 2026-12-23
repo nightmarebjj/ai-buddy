@@ -216,7 +216,7 @@ function normaliseForInstantRun(source){
  // Native language is already handled by the strict parser; never rewrite it.
  if(/^island\s+.+$/i.test(rows[0]))return null;
  const out=[];
- let current="scene",made=false;
+ let current="scene",made=false,failed=false;
  const abilityMap={fly:"fly",flying:"fly",flies:"fly",jump:"jump",jumping:"jump",swim:"swim",swimming:"swim",hop:"hop",hopping:"hop",run:"run",running:"run",sing:"sing",singing:"sing",roar:"roar",roaring:"roar",dance:"dance",dancing:"dance",climb:"climb",climbing:"climb",talk:"talk",talking:"talk"};
  const typeFor=name=>{
   const n=name.toLowerCase();
@@ -234,7 +234,7 @@ function normaliseForInstantRun(source){
  const add=(name,forcedType)=>{
   let value=name.replace(/\s+/g," ").replace(/^(?:a|an|the)\s+/i,"").replace(/[.,!?;:]+$/,"").trim();
   const quantity=value.match(/^(\d+|one|two|three|four|five|six|seven|eight|nine|ten|dozen)\s+(.+)$/i);
-  if(quantity){const word=quantity[1].toLowerCase(),amount=word==="dozen"?12:/^\d+$/.test(word)?Number(word):["one","two","three","four","five","six","seven","eight","nine","ten"].indexOf(word)+1;if(!Number.isInteger(amount)||amount<1||amount>12)return null;for(let index=0;index<amount;index++)add(quantity[2],forcedType);return;}
+  if(quantity){const word=quantity[1].toLowerCase(),amount=word==="dozen"?12:/^\d+$/.test(word)?Number(word):["one","two","three","four","five","six","seven","eight","nine","ten"].indexOf(word)+1;if(!Number.isInteger(amount)||amount<1||amount>12){failed=true;return;}for(let index=0;index<amount;index++)add(quantity[2],forcedType);return;}
   const plurals={dogs:"dog",cats:"cat",dragons:"dragon",tigers:"tiger",lions:"lion",bears:"bear",bunnies:"bunny",rabbits:"rabbit",foxes:"fox",wolves:"wolf",dolphins:"dolphin",turtles:"turtle",sharks:"shark",whales:"whale",elephants:"elephant",monkeys:"monkey",birds:"bird",frogs:"frog",penguins:"penguin",pandas:"panda",horses:"horse",unicorns:"unicorn",trees:"tree",flowers:"flower",cubes:"cube",spheres:"sphere",cylinders:"cylinder",cones:"cone",pyramids:"pyramid",toruses:"torus",rings:"ring",diamonds:"diamond",prisms:"prism",capsules:"capsule",cars:"car",trucks:"truck",buses:"bus",trains:"train",planes:"plane",boats:"boat",ships:"ship",rockets:"rocket",houses:"house",castles:"castle",schools:"school",bridges:"bridge",robots:"robot",aliens:"alien",monsters:"monster"};
   value=value.replace(/\b(dogs|cats|dragons|tigers|lions|bears|bunnies|rabbits|foxes|wolves|dolphins|turtles|sharks|whales|elephants|monkeys|birds|frogs|penguins|pandas|horses|unicorns|trees|flowers|cubes|spheres|cylinders|cones|pyramids|toruses|rings|diamonds|prisms|capsules|cars|trucks|buses|trains|planes|boats|ships|rockets|houses|castles|schools|bridges|robots|aliens|monsters)\b/ig,plural=>plurals[plural.toLowerCase()]||plural);
   const named=value.match(/^(character|person|girl|boy|man|woman|animal|pet|object|tree|flower|building|vehicle|decoration|car|truck|bus|train|plane|airplane|boat|ship|rocket|helicopter|bicycle|bike|submarine|tractor|motorcycle|house|home|castle|school|hospital|tower|lighthouse|dojo|gym|arena|stadium|library|restaurant|store|shop|bridge|dragon|dinosaur|dino|tiger|lion|bear|bunny|rabbit|cat|dog|fox|wolf|dolphin|turtle|shark|whale|elephant|monkey|bird|fish|frog|penguin|panda|horse|unicorn|monster|alien|butterfly|robot)\s+(?:named|called)\s+(.+)$/i);
@@ -310,8 +310,8 @@ function normaliseForInstantRun(source){
    if(/\bwith\b|\b(?:in|on|under|over|at|left|right|top|bottom|center|middle|corner|above|below|between|on top of|next to|beside|around|inside|behind|in front of|underwater|jungle|forest|desert|snowy|space|rainbow)\b/i.test(desc))return null;
    const pieces=desc.split(/\s+and\s+(?=(?:a|an|the)\s+)/i);
    if(pieces.length===1&&/\s+and\s+/i.test(desc)){const tail=desc.split(/\s+and\s+/i).slice(1).join(" and ").toLowerCase().split(/\s+/).filter(Boolean);if(!tail.every(word=>abilityMap[word]||["can","to"].includes(word)))return null;}
-   if(pieces.length>1){pieces.forEach(piece=>add(piece));if(inlineClick)out.push(" when clicked color "+inlineClick[1].toLowerCase());continue;}
-   add(desc);if(inlineClick)out.push(" when clicked color "+inlineClick[1].toLowerCase());continue;
+   if(pieces.length>1){pieces.forEach(piece=>add(piece));if(failed)return null;if(inlineClick)out.push(" when clicked color "+inlineClick[1].toLowerCase());continue;}
+   add(desc);if(failed)return null;if(inlineClick)out.push(" when clicked color "+inlineClick[1].toLowerCase());continue;
   }
   const detail=line.match(/^(color|weather|trees|flowers|size|position|can)\s*(.*)$/i);
   if(detail){const key=detail[1].toLowerCase(),value=(detail[2]||"yes").trim();out.push(" "+key+(value?" "+value:""));continue;}
@@ -383,7 +383,7 @@ function looksLikeNativeCode(source){
   return false;
  });
 }
-function cacheKey(source){return 'coding-islands-ai:v26:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function cacheKey(source){return 'coding-islands-ai:v27:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
 async function runInstantly(){
  const source=box.value;
  if(!source.trim()){status.className='status bad';status.textContent='Write an idea first, then press RUN!';box.focus();return;}
