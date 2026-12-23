@@ -143,7 +143,7 @@ assert.equal(engine.removeUnrequestedWorld("island Jiu Jitsu Mat\n color blue", 
 assert.equal(engine.removeUnrequestedWorld("island My Island\nanimal Dragon", "make a dragon, no island"), "animal Dragon");
 assert.equal(engine.removeUnrequestedWorld("island My Mat\nobject Ball", "make a ball, don\x27t make a mat"), "object Ball");
 assert.equal(engine.removeUnrequestedWorld("island My Island\nobject World Cup Ball", "make a world cup ball with a red stripe"), "object World Cup Ball");
-assert.equal(engine.removeUnrequestedWorld("island My Island\\nanimal Island Fox", "make an island fox with blue fur"), "animal Island Fox");
+assert.equal(engine.removeUnrequestedWorld("island My Island\nanimal Island Fox", "make an island fox with blue fur"), "animal Island Fox");
 assert.equal(engine.removeUnrequestedWorld("island My Island\nobject Map", "make a world map"), "object Map");
 
 const promptStart = script.indexOf("const AI_SYSTEM=");
