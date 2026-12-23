@@ -298,7 +298,7 @@ function cacheKey(source){return 'coding-islands-ai:'+String(source||'').trim().
 async function runInstantly(){
  const source=box.value;
  if(!source.trim()){status.className='status bad';status.textContent='Write an idea first, then press RUN!';box.focus();return;}
- const button=$('runBtn');button.disabled=true;
+ const button=$('runBtn');if(button.disabled)return;button.disabled=true;let waitTimer=null,waitStarted=0;
  try{
   if(looksLikeNativeCode(source)){if(!render(source))throw new Error('Fix the notes below, then build again.');status.className='status good';status.textContent='⚡ Built instantly — no AI wait!';return;}
   const key=cacheKey(source);let cached=null;try{cached=localStorage.getItem(key);}catch(e){}
@@ -310,12 +310,12 @@ async function runInstantly(){
    status.className='status good';status.textContent='⚡ Built instantly with the Coding Islands language — no AI wait!';
    return;
   }
-  button.textContent='✨ AI IS BUILDING…';status.className='status';status.textContent='Understanding your idea with AI…';
+  button.textContent='✨ AI IS BUILDING…';status.className='status';status.textContent='Understanding your idea with AI…';waitStarted=Date.now();waitTimer=window.setInterval(()=>{const seconds=Math.floor((Date.now()-waitStarted)/1000);status.textContent=seconds<15?'AI is thinking through your idea…':seconds<40?'Still building. Your original instructions are safe.':'The local AI is taking a while. This can happen on a CPU-only computer.';},12000);
   const result=await compileWithAI(source);if(!render(result.code))throw new Error('The game engine could not build the AI result. Your original code is safe.');
   try{localStorage.setItem(key,result.code);}catch(e){}
   status.className='status good';status.textContent='✨ AI understood your idea and built it! This translation is saved for instant repeat runs.';
  }catch(error){status.className='status bad';const message=String(error&&error.message||error);status.textContent=message.includes('Failed to fetch')||message.includes('404')||message.includes('Not found')?'Local AI is not connected on this page. Open http://127.0.0.1:8765/ to use AI on this computer.':message;
- }finally{button.disabled=false;button.textContent='▶ RUN & BUILD';}
+ }finally{if(waitTimer)window.clearInterval(waitTimer);button.disabled=false;button.textContent='▶ RUN & BUILD';}
 }
 async function checkLocalAI(){
  const badge=$("aiState");
