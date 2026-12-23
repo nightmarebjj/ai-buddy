@@ -113,8 +113,8 @@ function render(source=box.value){
  ground.classList.remove("empty");stage.classList.add("has-world");$("playBtn").disabled=false;
  ground.classList.toggle("mat-mode",isMat);ground.classList.toggle("island-3d",p.is3d==="yes");ground.classList.toggle("free-scene",!!island.implicit&&!isMat&&p.is3d!=="yes");
  if(p.is3d==="yes"){ground.style.background="";ground.style.setProperty("--island-color",palette[color]||"#68bd83");}else{ground.style.background=island.implicit?(palette[color]||"linear-gradient(145deg,#d9f0f5,#b7d8e4)"):(palette[color]||(isMat?"#78b9ed":"#e9ce83"));}
- stage.classList.toggle("weather-set",!!weather);stage.classList.toggle("night",weather.includes("night"));stage.classList.toggle("snow",weather.includes("snow"));stage.classList.toggle("rain",weather.includes("rain")||weather.includes("storm"));stage.classList.toggle("ocean",/\b(ocean|underwater|sea|mermaid|reef|coral)\b/i.test([island.name,...r.items.map(x=>x.name)].join(" ")));
- $("cloud").textContent=weather.includes("rain")?"🌧️":weather.includes("snow")?"❄️":weather.includes("rainbow")?"🌈":"☁️";$("cloud2").textContent=weather.includes("rainbow")?"🌈":"☁️";
+ stage.classList.toggle("weather-set",!!weather);stage.classList.toggle("night",weather.includes("night"));stage.classList.toggle("snow",weather.includes("snow"));stage.classList.toggle("rain",weather==="rain"||weather==="storm");stage.classList.toggle("ocean",/\b(ocean|underwater|sea|mermaid|reef|coral)\b/i.test([island.name,...r.items.map(x=>x.name)].join(" ")));
+ $("cloud").textContent=weather==="rain"||weather==="storm"?"🌧️":weather==="snow"?"❄️":weather==="rainbow"?"🌈":"☁️";$("cloud2").textContent=weather.includes("rainbow")?"🌈":"☁️";
  const fixed=r.items.filter(x=>x!==island&&["tree","flower","building","vehicle","decoration","3d"].includes(x.type));
  const actors=r.items.filter(x=>x!==island&&!["tree","flower","building","vehicle","decoration","3d"].includes(x.type));
  const trees=number(p.trees,0),flowers=number(p.flowers,0),decor=[];
@@ -171,7 +171,7 @@ function render(source=box.value){
  ground.title=p.noWords?"":islandClickColor?(isMat?"Click the mat to change its color":"Click the island to change its color"):"";
  ground.onclick=islandClickColor?(event=>{if(event.target.closest(".thing,.sprite,.shape3d"))return;const next=shades[islandClickColor]||palette[islandClickColor]||"#e9ce83";if(ground.classList.contains("island-3d"))ground.style.setProperty("--island-color",next);else ground.style.background=next;}):null;
  $("worldCount").textContent="1 world · "+actors.length+" characters and objects · "+(trees+fixed.filter(x=>x.type==="tree").length)+" trees · "+(flowers+fixed.filter(x=>x.type==="flower").length)+" flowers";
- $("worldWeather").textContent=!weather?"Default sky":weather.includes("night")?"🌙 Night sky":weather.includes("rain")||weather.includes("storm")?"🌧️ Rainy day":weather.includes("snow")?"❄️ Snowy day":weather.includes("rainbow")?"🌈 Rainbow sky":"☀️ Sunny day";
+ $("worldWeather").textContent=!weather?"Default sky":weather==="night"?"🌙 Night sky":weather==="rain"||weather==="storm"?"🌧️ Rainy day":weather==="snow"?"❄️ Snowy day":weather==="rainbow"?"🌈 Rainbow sky":"☀️ Sunny day";
  status.className="status good";status.textContent="🎉 Your world is built! Change a line and see what happens.";return true;
 }
 const INSTANT_COLORS=["black","white","red","blue","green","purple","pink","yellow","orange","brown","gray","grey","turquoise","gold"];
