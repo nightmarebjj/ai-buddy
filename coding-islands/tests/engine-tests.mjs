@@ -148,5 +148,7 @@ for (const action of ["fly", "jump", "swim", "hop", "run", "sing", "roar", "danc
   assert.ok(html.includes(".thing.perform-" + action), "character interaction exists for " + action);
 }
 assert.ok(html.includes(".thing:focus-visible,.sprite:focus-visible,.shape3d:focus-visible"), "keyboard focus is visible");
+assert.ok(html.includes("width:calc(76px * var(--shape-scale,1))"), "3D shape containers scale with size");
+assert.ok(script.includes('size==="huge"?1.6'), "3D shapes support huge size");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 71} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 73} checks.`);
