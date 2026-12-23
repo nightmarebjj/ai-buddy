@@ -215,6 +215,13 @@ function normaliseForInstantRun(source){
   value=value.replace(/\b(can|and|that|which)\b/ig," ").replace(/\s+/g," ").trim();
   if(!value)return;
   const type=forcedType||typeFor(value);
+  if(type==="island"){
+   out.unshift("island "+titleWords(value));current="island";
+   if(color)out.push(" color "+color);
+   if(size)out.push(" size "+size);
+   abilities.forEach(action=>out.push(" can "+action));
+   made=true;return;
+  }
   if(type==="object"&&/\b(mat|jiu.?jitsu)\b/i.test(value)){
    out.unshift("island "+titleWords(value));current="island";
    if(color)out.push(" color "+color);
