@@ -100,6 +100,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(400, {"error": "Only the installed local Coding Islands model is enabled."})
             if parsed.get("stream", False) is not False:
                 return self.send_json(400, {"error": "Streaming is not enabled for this builder."})
+            # Force Qwen3's non-thinking response mode. The /no_think directive
+            # also supports older Ollama builds that ignore the top-level flag.
+            parsed["think"] = False
+            parsed.setdefault("options", {})["num_predict"] = max(
+                2400, int(parsed.get("options", {}).get("num_predict", 0) or 0)
+            )
+            messages = parsed.get("messages", [])
+            if messages and messages[-1].get("role") == "user":
+                content = messages[-1].get("content", "")
+                if "/no_think" not in content:
+                    messages[-1]["content"] = content + "\\n/no_think"
+            body = json.dumps(parsed, ensure_ascii=False).encode("utf-8")
         except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
             return self.send_json(400, {"error": "Invalid JSON request."})
 
