@@ -106,4 +106,14 @@ assert.equal(engine.itemPositionStyle({ props: { position: "120,60" } }), "");
 assert.equal(engine.removeUnrequestedWorld("island My Island\nanimal Dragon", "make a red dragon"), "animal Dragon");
 assert.equal(engine.removeUnrequestedWorld("world Dragon World\nanimal Rex", "make a dragon world"), "world Dragon World\nanimal Rex");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 18} checks.`);
+const promptStart = script.indexOf("const AI_SYSTEM=");
+const promptEnd = script.indexOf(";\\nasync function askLocalAI", promptStart);
+assert.ok(promptStart >= 0 && promptEnd > promptStart, "AI system prompt can be extracted");
+const aiSystem = new Function(script.slice(promptStart, promptEnd) + ";return AI_SYSTEM;")();
+assert.ok(aiSystem.includes("Do NOT require an island declaration"), "AI does not force islands");
+assert.ok(aiSystem.includes("left=20,50; center=50,50; right=80,50"), "AI understands spatial positions");
+assert.ok(aiSystem.includes("no more than 120 individual things"), "AI knows the object limit");
+assert.ok(script.includes("num_predict:1000"), "AI output budget is capped for speed");
+assert.ok(script.includes("for(let attempt=0;attempt<2;attempt++)"), "AI repair loop is limited to two passes");
+
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 23} checks.`);
