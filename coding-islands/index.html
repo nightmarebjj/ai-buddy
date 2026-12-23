@@ -122,12 +122,12 @@ function clickColor(value){
 function render(source=box.value){
  const r=parse(source);errors.innerHTML="";
  if(r.problems.length){r.problems.slice(0,8).forEach(p=>{const li=document.createElement("li");li.textContent="Line "+p.line+": "+p.message;errors.appendChild(li);});status.className="status bad";status.textContent="Almost there! Fix the note"+(r.problems.length>1?"s":"")+" below, then build again.";return false;}
- const island=r.island,p=island.props,color=(p.color||"").toLowerCase(),weather=(p.weather||"").toLowerCase();
+ const island=r.island,p=island.props,color=(p.color||"").toLowerCase(),weather=(p.weather||"").toLowerCase(),sceneTheme=(p.theme||island.name).toLowerCase();
  const isMat=/\b(mat|jiu.?jitsu)\b/i.test(island.name);
  ground.classList.remove("empty");stage.classList.add("has-world");$("playBtn").disabled=false;
  const sceneKind=p.sceneKind||(island.implicit?"implicit":"island"),isFreeScene=island.implicit||sceneKind==="world"||sceneKind==="scene";
  ground.classList.toggle("mat-mode",isMat);ground.classList.toggle("island-3d",p.is3d==="yes"&&sceneKind==="island");ground.classList.toggle("world-3d",p.is3d==="yes"&&sceneKind!=="island");ground.classList.toggle("free-scene",isFreeScene&&!isMat&&p.is3d!=="yes");
- if(p.is3d==="yes"){ground.style.background="";ground.style.setProperty("--island-color",palette[color]||"#68bd83");}else{ground.style.background=palette[color]||(isFreeScene?"linear-gradient(145deg,#d9f0f5,#b7d8e4)":(isMat?"#78b9ed":"#e9ce83"));}
+ const themeGround={forest:"#5b9867",jungle:"#377b50",ocean:"#2d9ca8",underwater:"#267f9b",desert:"#d3a16b",space:"#25304d",galaxy:"#25304d",volcano:"#4c3943",lava:"#4c3943",candy:"#efb7d8",city:"#8a99a8",beach:"#e8c98b",coast:"#e8c98b",mountain:"#748d7c",hills:"#748d7c",winter:"#eaf2f7",arctic:"#eaf2f7",snowy:"#eaf2f7"};const baseGround=themeGround[sceneTheme]||(isFreeScene?"linear-gradient(145deg,#d9f0f5,#b7d8e4)":(isMat?"#78b9ed":"#e9ce83"));if(p.is3d==="yes"){ground.style.background="";ground.style.setProperty("--island-color",palette[color]||themeGround[sceneTheme]||"#68bd83");}else{ground.style.background=palette[color]||baseGround;}
  stage.classList.toggle("weather-set",!!weather);stage.classList.toggle("night",weather.includes("night"));stage.classList.toggle("snow",weather.includes("snow"));stage.classList.toggle("rain",weather==="rain"||weather==="storm");const themeText=[island.name,p.theme,...r.items.map(x=>x.name)].join(" ");stage.classList.toggle("ocean",/\b(ocean|underwater|sea|mermaid|reef|coral)\b/i.test(themeText));stage.classList.toggle("forest",/\b(jungle|forest)\b/i.test(themeText));stage.classList.toggle("desert",/\bdesert\b/i.test(themeText));stage.classList.toggle("space",/\b(space|galaxy|universe|planetarium)\b/i.test(themeText));stage.classList.toggle("volcano",/\b(volcano|lava)\b/i.test(themeText));stage.classList.toggle("candy",/\b(candy|sweet|gumdrop)\b/i.test(themeText));stage.classList.toggle("city",/\b(city|town|downtown|street)\b/i.test(themeText));stage.classList.toggle("beach",/\b(beach|coast|seaside)\b/i.test(themeText));stage.classList.toggle("mountain",/\b(mountain|mountains|mountaintop|hills)\b/i.test(themeText));stage.classList.toggle("winter",/\b(winter|snowy|ice|arctic)\b/i.test(themeText));
  $("cloud").textContent=weather==="rain"||weather==="storm"?"🌧️":weather==="snow"?"❄️":weather==="rainbow"?"🌈":"☁️";$("cloud2").textContent=weather.includes("rainbow")?"🌈":"☁️";
  const fixed=r.items.filter(x=>x!==island&&["tree","flower","building","vehicle","decoration","3d"].includes(x.type));
@@ -385,7 +385,7 @@ function looksLikeNativeCode(source){
   return false;
  });
 }
-function cacheKey(source){return 'coding-islands-ai:v36:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function cacheKey(source){return 'coding-islands-ai:v37:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
 async function runInstantly(){
  const source=box.value;
  if(!source.trim()){status.className='status bad';status.textContent='Write an idea first, then press RUN!';box.focus();return;}
