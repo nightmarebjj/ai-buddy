@@ -95,6 +95,8 @@ for (const source of [
   "make a dog and 13 cats",
   "make a dog and 0 cats",
   "make 13 dogs and a cat",
+  "make 100 trees",
+  "make 61 flowers",
   "make a dragon at the top left",
   "put the tree left of the castle"
 ]) {
@@ -130,4 +132,4 @@ for (const action of ["fly", "jump", "swim", "hop", "run", "sing", "roar", "danc
 }
 assert.ok(html.includes(".thing:focus-visible,.sprite:focus-visible,.shape3d:focus-visible"), "keyboard focus is visible");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 53} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 55} checks.`);
