@@ -118,8 +118,8 @@ function render(source=box.value){
  const fixed=r.items.filter(x=>x!==island&&["tree","flower","building","vehicle","decoration","3d"].includes(x.type));
  const actors=r.items.filter(x=>x!==island&&!["tree","flower","building","vehicle","decoration","3d"].includes(x.type));
  const trees=number(p.trees,0),flowers=number(p.flowers,0),decor=[];
- for(let i=0;i<Math.min(trees,60);i++)decor.push('<span class="sprite" aria-label="tree">🌴</span>');
- for(let i=0;i<Math.min(flowers,60);i++)decor.push('<span class="sprite" aria-label="flower">🌺</span>');
+ for(let i=0;i<Math.min(trees,60);i++)decor.push('<span class="sprite" aria-label="tree">🌳</span>');
+ for(let i=0;i<Math.min(flowers,60);i++)decor.push('<span class="sprite" aria-label="flower">🌸</span>');
  fixed.slice(0,120).forEach(x=>{
   if(x.type==="3d")decor.push(shapeMarkup(x));
   else{const shade=palette[(x.props.color||"").toLowerCase()]||"",size=(x.props.size||"").toLowerCase(),font=size==="huge"?"48px":size==="big"?"38px":size==="small"?"20px":"32px";
