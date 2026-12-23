@@ -210,7 +210,7 @@ function normaliseForInstantRun(source){
    const re=new RegExp("\\b"+word+"\\b","i");
    if(re.test(value)){if(!abilities.includes(action))abilities.push(action);value=value.replace(re," ").replace(/\s+/g," ").trim();}
   }
-  value=value.replace(/\b(and|that|which)\b/ig," ").replace(/\s+/g," ").trim();
+  value=value.replace(/\b(can|and|that|which)\b/ig," ").replace(/\s+/g," ").trim();
   if(!value)return;
   const type=forcedType||typeFor(value);
   if(type==="object"&&/\b(mat|jiu.?jitsu)\b/i.test(value)){
