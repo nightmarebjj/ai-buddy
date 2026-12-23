@@ -153,7 +153,7 @@ assert.equal(engine.normaliseForInstantRun("make 13 dogs"), null);
 assert.equal(engine.parse("animal Dragon\n position 25,60").items.at(-1).props.position, "25,60");
 assert.equal(engine.parse("animal Tiger\n can Fly").items.at(-1).props.can[0], "fly");
 assert.equal(engine.parse("animal Rex\n icon dragon").items.at(-1).props.icon, "dragon");
-assert.equal(engine.looksLikeNativeCode("animal Rex\\n icon dragon"), true);
+assert.equal(engine.looksLikeNativeCode("animal Rex\n icon dragon"), true);
 assert.ok(engine.normaliseForInstantRun("make a blue dragon named Rex").includes(" icon dragon"), "named objects preserve their visual kind");
 assert.ok(engine.normaliseForInstantRun("make a red cube named Ruby").includes(" icon cube"), "named 3D shapes preserve their geometry");
 assert.ok(script.includes("shapeKind(item.props.icon||item.name)"), "3D renderer uses the preserved geometry");
@@ -176,7 +176,7 @@ assert.equal(engine.removeUnrequestedWorld("island My Island\nanimal Dragon", "m
 const themedCode = engine.removeUnrequestedWorld("world Forest\n theme forest\nanimal Dragon", "make a dragon in a forest");
 assert.equal(themedCode, " theme forest\nanimal Dragon");
 assert.equal(engine.parse(themedCode).island.props.theme, "forest");
-const namedIconCode = engine.removeUnrequestedWorld("world My World\\nanimal Rex\\n icon dragon", "make a dragon named Rex");
+const namedIconCode = engine.removeUnrequestedWorld("world My World\nanimal Rex\n icon dragon", "make a dragon named Rex");
 assert.equal(namedIconCode, "animal Rex\\n icon dragon");
 assert.equal(engine.parse(namedIconCode).items.at(-1).props.icon, "dragon");
 assert.equal(engine.removeUnrequestedWorld("world Dragon World\nanimal Rex", "make a dragon world"), "world Dragon World\nanimal Rex");
