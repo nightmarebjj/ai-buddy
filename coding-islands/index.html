@@ -380,12 +380,12 @@ function looksLikeNativeCode(source){
   if(/^(?:3d\s+(?:island|world|scene)|island|world|scene)\s+.+$/i.test(line)){hasThing=true;return true;}
   if(/^(?:character|animal|pet|object|tree|flower|building|vehicle|decoration|3d)\s+.+$/i.test(line)){hasThing=true;return true;}
   if(/^(?:color|weather|trees|flowers|size|position|theme|can)\b/i.test(line))return hasThing;
-  if(/^when\s+(?:(?:i|you|w)\s+)?clicked\s+(?:color|clolor|colour)\b/i.test(line))return hasThing;
+  if(/^when\s+(?:(?:i|you|w)\s+)?clicked\b/i.test(line))return hasThing;
   if(/^no\s+words\s+on\s+(?:the\s+)?(?:mat|island|world|scene)$/i.test(line))return true;
   return false;
  });
 }
-function cacheKey(source){return 'coding-islands-ai:v31:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function cacheKey(source){return 'coding-islands-ai:v32:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
 async function runInstantly(){
  const source=box.value;
  if(!source.trim()){status.className='status bad';status.textContent='Write an idea first, then press RUN!';box.focus();return;}
