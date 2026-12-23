@@ -40,6 +40,7 @@ const parserCases = [
   ["click action", "animal Tiger\n when clicked color red", true],
   ["multiple abilities", "animal Dragon\n can fly\n can jump", true],
   ["position", "animal Dragon\n position 25,60", true],
+  ["scene theme", " theme forest\nanimal Dragon", true],
   ["bad position", "animal Dragon\n position 120,50", false],
   ["position without coordinates", "animal Dragon\n position 50", false],
   ["more than 120 things", Array.from({ length: 121 }, (_, index) => "animal Dog" + index).join("\n"), false]
@@ -109,6 +110,9 @@ assert.equal(engine.parse("animal Dragon\n position 25,60").items.at(-1).props.p
 assert.equal(engine.itemPositionStyle({ props: { position: "25,60" } }), "position:absolute;left:25%;top:60%;");
 assert.equal(engine.itemPositionStyle({ props: { position: "120,60" } }), "");
 assert.equal(engine.removeUnrequestedWorld("island My Island\nanimal Dragon", "make a red dragon"), "animal Dragon");
+const themedCode = engine.removeUnrequestedWorld("world Forest\\n theme forest\\nanimal Dragon", "make a dragon in a forest");
+assert.equal(themedCode, " theme forest\\nanimal Dragon");
+assert.equal(engine.parse(themedCode).island.props.theme, "forest");
 assert.equal(engine.removeUnrequestedWorld("world Dragon World\nanimal Rex", "make a dragon world"), "world Dragon World\nanimal Rex");
 assert.equal(engine.removeUnrequestedWorld("island My Island\nbuilding Dojo", "make a jiujitsu dojo"), "building Dojo");
 assert.equal(engine.removeUnrequestedWorld("island Jiu Jitsu Mat\n color blue", "make a jiujitsu mat"), "island Jiu Jitsu Mat\n color blue");
@@ -132,4 +136,4 @@ for (const action of ["fly", "jump", "swim", "hop", "run", "sing", "roar", "danc
 }
 assert.ok(html.includes(".thing:focus-visible,.sprite:focus-visible,.shape3d:focus-visible"), "keyboard focus is visible");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 55} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 58} checks.`);
