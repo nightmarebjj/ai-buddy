@@ -11,7 +11,7 @@
 <div class="editorbox"><div class="gutter" id="gutter">1</div><textarea class="code" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Write your Coding Islands code"></textarea></div>
 <div class="actions"><button class="primary" id="runBtn">▶ RUN &amp; BUILD</button><button class="secondary" id="resetBtn">↺ Start over</button><button class="gold" id="ideaBtn">✨ Surprise me</button></div>
 <div class="status" id="status" role="status" aria-live="polite">Your island is waiting for its first idea!</div><ul class="errors" id="errors"></ul>
-<div class="hint"><b>✨ AI-powered building:</b> Write your idea in your own words or simple code, then press <b>RUN &amp; BUILD</b>. Your computer’s local AI will translate it into Coding Islands code and build it. No ChatGPT tab, copying, API key, or AI subscription.</div></section>
+<div class="hint"><b>✨ AI-powered building:</b> Write your idea in your own words or simple code, then press <b>RUN &amp; BUILD</b>. The local Coding Islands app on this computer connects privately to Ollama. <a href="http://127.0.0.1:8765/">Open the local app</a>. No ChatGPT tab, copying, API key, or AI subscription.</div></section>
 <section class="card"><div class="head"><h3>🎨 Your living world</h3><span class="sub">🟢 YOUR PREVIEW</span></div><div class="stagewrap"><div class="stage" id="stage"><div class="sun"></div><div class="cloud" id="cloud">☁️</div><div class="cloud cloud2" id="cloud2">☁️</div><div class="stars">✦　✧　✦　　✧　✦</div><div class="rainfx"></div><div class="sea"></div><div class="ground" id="ground"><div class="islandtitle">My Happy Island</div><span class="sprite">🌴</span><span class="sprite">🌺</span><div class="thing"><div class="face">🧚</div><b>Sky</b><small>can fly</small></div><div class="thing"><div class="face">🐰</div><b>Berry</b><small>can hop</small></div></div></div><div class="previewfoot"><span id="worldCount">1 island · 2 friends</span><span id="worldWeather">☀️ Sunny day</span></div></div></section></div>
 <div class="below"><section class="card mini"><h3>💡 Pick a starting idea</h3><div class="samples"><button class="sample" data-sample="rainbow">🌈 Rainbow island</button><button class="sample" data-sample="dino">🦖 Dino land</button><button class="sample" data-sample="ocean">🐬 Ocean world</button><button class="sample" data-sample="space">🚀 Space island</button><button class="sample" data-sample="candy">🍭 Candy land</button></div></section>
 <section class="card mini"><h3>📖 Little language guide</h3><div class="guide"><div><code>island Rainbow Bay</code><span>Make your island</span></div><div><code>character Luna</code><span>Add a character</span></div><div><code>animal Bunny</code><span>Add an animal</span></div><div><code>tree Magic Tree</code><span>Grow a special tree</span></div><div><code> color purple</code><span>Choose a color</span></div><div><code> can fly</code><span>Give it an ability</span></div><div><code>weather sunny</code><span>Change the sky</span></div><div><code>flowers 12</code><span>Grow lots of flowers</span></div></div></section></div>
@@ -89,7 +89,8 @@ function render(){
  $("worldWeather").textContent=weather.includes("night")?"🌙 Night sky":weather.includes("rain")||weather.includes("storm")?"🌧️ Rainy day":weather.includes("snow")?"❄️ Snowy day":weather.includes("rainbow")?"🌈 Rainbow sky":"☀️ Sunny day";
  status.className="status good";status.textContent="🎉 Your world is built! Change a line and see what happens.";return true;
 }
-const OLLAMA_CHAT_URL="http://127.0.0.1:11434/api/chat";
+const OLLAMA_CHAT_URL="/api/chat";
+const IS_LOCAL_CODING_ISLANDS=["127.0.0.1","localhost"].includes(window.location.hostname);
 const OLLAMA_MODEL="qwen3:4b-instruct";
 const islandPlanSchema={
  type:"object",
@@ -172,17 +173,10 @@ async function buildWithLocalAI(){
  status.className="status";status.textContent="Your computer's AI is understanding your idea. The first build can take a little longer...";
  errors.innerHTML="";
  try{
-  // This is a loopback connection to Ollama on this same computer.
-  // Browsers with Local Network Access enforcement use this hint to distinguish
-  // a local service from an ordinary insecure HTTP subresource.
-  try{
-   if(navigator.permissions&&navigator.permissions.query){
-    const permission=await navigator.permissions.query({name:"loopback-network"});
-    if(permission.state==="denied")throw new Error("Firefox has blocked local access. Open Firefox Settings > Privacy & Security > Permissions > Device apps and services, then reset the permission for Coding Islands and allow it when asked.");
-   }
-  }catch(permissionError){
-   if(permissionError&&permissionError.message&&permissionError.message.startsWith("Firefox has blocked"))throw permissionError;
-   // Some browsers do not expose the loopback-network permission query.
+  if(!IS_LOCAL_CODING_ISLANDS){
+   status.className="status bad";
+   status.textContent="The hosted website cannot securely reach AI running on your laptop. Open the local Coding Islands app using the link above, then press RUN & BUILD there.";
+   return;
   }
   const requestBody=JSON.stringify({
     model:OLLAMA_MODEL,
@@ -198,11 +192,8 @@ async function buildWithLocalAI(){
    });
   const response=await fetch(OLLAMA_CHAT_URL,{
    method:"POST",
-   mode:"cors",
-   credentials:"omit",
-   cache:"no-store",
    headers:{"Content-Type":"application/json"},
-   targetAddressSpace:"loopback",
+   cache:"no-store",
    signal:AbortSignal.timeout(180000),
    body:requestBody
   });
@@ -225,7 +216,7 @@ async function buildWithLocalAI(){
   if(error.name==="TimeoutError"){
    status.textContent="The AI is taking a long time on this laptop. Try a shorter idea or a smaller model.";
   }else if(error instanceof TypeError){
-   status.textContent="Firefox blocked the connection to Ollama. Check Firefox's Device apps and services permission for Coding Islands. If there was no permission popup, try refreshing Coding Islands and press RUN again; open the browser console only if it still fails.";
+   status.textContent="The local Coding Islands helper could not be reached. Open http://127.0.0.1:8765/ and make sure the local app is running.";
   }else{
    status.textContent=error.message||"The local AI builder had a problem. Please try again.";
   }
