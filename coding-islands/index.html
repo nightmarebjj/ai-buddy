@@ -44,9 +44,10 @@ function parse(source){
    if(!m){problems.push({line:n,message:"Try a detail like color purple or can fly."});return;}
    current.props[m[1].toLowerCase()]=(m[2]||"yes").trim();return;
   }
-  let m=t.match(/^(island|character|animal|pet|object|tree|flower|building|vehicle|decoration|3d)\s+(.+)$/i);
+  let m=t.match(/^3d\s+island\s+(.+)$/i);
   let type,name;
-  if(m){type=m[1].toLowerCase();name=m[2].trim();}
+  if(m){type="island";name=m[1].trim();}
+  else {m=t.match(/^(island|character|animal|pet|object|tree|flower|building|vehicle|decoration|3d)\s+(.+)$/i);if(m){type=m[1].toLowerCase();name=m[2].trim();}}
   else if(/^[a-z][\w-]*(?:\s+[\w-]+)+$/i.test(t)){type="object";name=t;}
   else{problems.push({line:n,message:"Give your thing a name, like jiujitsu mat, or start with island, character, animal, object, tree, or flower."});current=null;return;}
   if(type==="island"&&island){problems.push({line:n,message:"This version builds one island at a time. Put all your friends and objects on the first island."});current=null;return;}
