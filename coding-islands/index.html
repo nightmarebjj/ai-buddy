@@ -277,6 +277,11 @@ async function askLocalAI(messages){
  if(!result||typeof result.code!=="string"||!result.code.trim())throw new Error("The AI did not return buildable game instructions.");
  return result.code.trim();
 }
+function removeUnrequestedWorld(code,source){
+ const asksForWorld=/\b(?:island|world|scene)\b/i.test(source)||/\b(?:mat|jiu.?jitsu)\b/i.test(source);
+ if(asksForWorld)return code;
+ return String(code||"").split("\n").filter(line=>!/^\s*(?:3d\s+)?island\s+.+$/i.test(line)).join("\n").trim();
+}
 async function compileWithAI(source){
  let messages=[{role:"system",content:AI_SYSTEM},{role:"user",content:"Turn this into a Coding Islands world.\n\n"+source}];
  for(let attempt=0;attempt<3;attempt++){
