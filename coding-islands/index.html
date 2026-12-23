@@ -168,7 +168,7 @@ function render(source=box.value){
  const islandClickColor=clickColor(p.when);
  ground.style.cursor=islandClickColor?"pointer":"";
  ground.title=p.noWords?"":islandClickColor?(isMat?"Click the mat to change its color":"Click the island to change its color"):"";
- ground.onclick=islandClickColor?(event=>{if(event.target.closest(".thing,.sprite"))return;const next=shades[islandClickColor]||palette[islandClickColor]||"#e9ce83";if(ground.classList.contains("island-3d"))ground.style.setProperty("--island-color",next);else ground.style.background=next;}):null;
+ ground.onclick=islandClickColor?(event=>{if(event.target.closest(".thing,.sprite,.shape3d"))return;const next=shades[islandClickColor]||palette[islandClickColor]||"#e9ce83";if(ground.classList.contains("island-3d"))ground.style.setProperty("--island-color",next);else ground.style.background=next;}):null;
  $("worldCount").textContent="1 world · "+actors.length+" characters and objects · "+(trees+fixed.filter(x=>x.type==="tree").length)+" trees · "+(flowers+fixed.filter(x=>x.type==="flower").length)+" flowers";
  $("worldWeather").textContent=weather.includes("night")?"🌙 Night sky":weather.includes("rain")||weather.includes("storm")?"🌧️ Rainy day":weather.includes("snow")?"❄️ Snowy day":weather.includes("rainbow")?"🌈 Rainbow sky":"☀️ Sunny day";
  status.className="status good";status.textContent="🎉 Your world is built! Change a line and see what happens.";return true;
