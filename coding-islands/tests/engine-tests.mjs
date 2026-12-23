@@ -83,6 +83,9 @@ const instantCases = [
   "make 2 kids",
   "make a blue dragon named Rex",
   "make a red ball named Bob",
+  "make a red cube named Ruby",
+  "make a huge blue sphere called Bluey",
+  "make a 3d cube named Cubelet",
   "make a huge purple bedroom called Liyana\x27s Room",
   "make 8 trees",
   "make 8 trees and 4 flowers",
@@ -154,6 +157,10 @@ const iconEnd = script.indexOf("function shapeKind(name){", iconStart);
 const renderIcon = new Function(script.slice(emojiStart, emojiEnd) + script.slice(iconStart, iconEnd) + "return icon;")();
 assert.equal(renderIcon({ type: "animal", name: "Rex", props: { icon: "dragon" } }), "🐉");
 assert.equal(renderIcon({ type: "object", name: "Bob", props: { icon: "ball" } }), "⚽");
+const shapeStart = script.indexOf("function shapeKind(name){");
+const shapeEnd = script.indexOf("function shapeMarkup", shapeStart);
+const shapeKind = new Function(script.slice(shapeStart, shapeEnd) + "return shapeKind;")();
+assert.equal(shapeKind("cube"), "cube");
 assert.equal(engine.itemPositionStyle({ props: { position: "25,60" } }), "position:absolute;left:25%;top:60%;");
 assert.equal(engine.itemPositionStyle({ props: { position: "120,60" } }), "");
 assert.equal(engine.looksLikeNativeCode("animal Dragon\n when clicked change color to blue"), true);
@@ -200,4 +207,4 @@ assert.ok(script.includes("themeGround[groundTheme]"), "scene themes tint the pl
 assert.ok(script.includes('weather==="night"?"space":weather==="snow"?"winter"'), "night and snow weather also tint the playable ground");
 assert.ok(script.includes("sceneTheme.includes(key)"), "named worlds infer their ground theme");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 115} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 119} checks.`);
