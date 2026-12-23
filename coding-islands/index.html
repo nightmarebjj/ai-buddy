@@ -171,8 +171,8 @@ function normaliseForInstantRun(source){
  const rows=text.split("\n").map(line=>line.trim()).filter(Boolean);
  // Native language is already handled by the strict parser; never rewrite it.
  if(/^island\s+.+$/i.test(rows[0]))return null;
- const out=["island My Island"];
- let current="island",made=false;
+ const out=[];
+ let current="scene",made=false;
  const abilityMap={fly:"fly",flying:"fly",flies:"fly",jump:"jump",jumping:"jump",swim:"swim",swimming:"swim",hop:"hop",hopping:"hop",run:"run",running:"run",sing:"sing",singing:"sing",roar:"roar",roaring:"roar",dance:"dance",dancing:"dance",climb:"climb",climbing:"climb",talk:"talk",talking:"talk"};
  const typeFor=name=>{
   const n=name.toLowerCase();
@@ -202,7 +202,7 @@ function normaliseForInstantRun(source){
   if(!value)return;
   const type=forcedType||typeFor(value);
   if(type==="object"&&/\b(mat|jiu.?jitsu)\b/i.test(value)){
-   out[0]="island "+titleWords(value);current="island";
+   out.unshift("island "+titleWords(value));current="island";
    if(color)out.push(" color "+color);
    if(size)out.push(" size "+size);
    if(ability)out.push(" can "+ability);
@@ -216,20 +216,20 @@ function normaliseForInstantRun(source){
  };
  for(let line of rows){
   if(/^no\s+(?:words|labels|writing)\b/i.test(line)){out.push("no words on island");continue;}
-  if(/^island\s+/i.test(line)){out[0]=line;current="island";continue;}
+  if(/^(?:island|world|scene)\s+/i.test(line)){out.unshift(line.replace(/^(world|scene)\s+/i,"island "));current="island";continue;}
   const explicit=line.match(/^(character|animal|pet|object|tree|flower|building|vehicle|decoration|3d)\s+(.+)$/i);
   if(explicit){out.push(explicit[1].toLowerCase()+" "+explicit[2]);current="thing";made=true;continue;}
   const click=line.match(/^(?:when\s+)?(?:i\s+|you\s+)?(?:click|tap|press|clicked)\s+(?:it\s+)?(?:to\s+)?(?:change\s+)?(?:the\s+)?color\s+(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)$/i);
   if(click){out.push(" when clicked color "+click[1].toLowerCase());continue;}
   const count=line.match(/^(?:add|make|grow)?\s*(\d+)\s+(trees|flowers)\b/i);
-  if(count){out.splice(1,0," "+count[2].toLowerCase()+" "+Math.min(60,Number(count[1])));made=true;continue;}
+  if(count){out.unshift(" "+count[2].toLowerCase()+" "+Math.min(60,Number(count[1])));made=true;continue;}
   let command=line.match(/^(?:please\s+)?(?:make|create|add|build|put|i want|give me)\s+(.+)$/i);
   if(command){
    let desc=command[1].replace(/\b(?:on|to)\s+(?:my|the)\s+island\b/ig,"").replace(/\bthat can\b/i," ").replace(/\bcan\b/i," ").replace(/\s+/g," ").trim();
    add(desc);continue;
   }
   const detail=line.match(/^(color|weather|trees|flowers|size|can)\s*(.*)$/i);
-  if(detail){const key=detail[1].toLowerCase(),value=(detail[2]||"yes").trim();out.push((current==="island"||["weather","trees","flowers"].includes(key)?" ":" ")+key+(value?" "+value:""));continue;}
+  if(detail){const key=detail[1].toLowerCase(),value=(detail[2]||"yes").trim();out.push(" "+key+(value?" "+value:""));continue;}
   if(/^[a-z][\w-]*(?:\s+[\w-]+)+$/i.test(line)){add(line);continue;}
   if(/^[a-z][\w-]*$/i.test(line)){add(line);continue;}
   return null;
