@@ -112,7 +112,7 @@ function render(source=box.value){
  const isMat=/\b(mat|jiu.?jitsu)\b/i.test(island.name);
  ground.classList.remove("empty");stage.classList.add("has-world");$("playBtn").disabled=false;
  ground.classList.toggle("mat-mode",isMat);ground.classList.toggle("island-3d",p.is3d==="yes");ground.classList.toggle("free-scene",!!island.implicit&&!isMat&&p.is3d!=="yes");
- if(p.is3d==="yes"){ground.style.background="";ground.style.setProperty("--island-color",palette[color]||"#68bd83");}else{ground.style.background=island.implicit?(palette[color]||"linear-gradient(145deg,#d9f0f5,#b7d8e4)"):(palette[color]||"#e9ce83");}
+ if(p.is3d==="yes"){ground.style.background="";ground.style.setProperty("--island-color",palette[color]||"#68bd83");}else{ground.style.background=island.implicit?(palette[color]||"linear-gradient(145deg,#d9f0f5,#b7d8e4)"):(palette[color]||(isMat?"#78b9ed":"#e9ce83"));}
  stage.classList.toggle("night",weather.includes("night"));stage.classList.toggle("snow",weather.includes("snow"));stage.classList.toggle("rain",weather.includes("rain")||weather.includes("storm"));stage.classList.toggle("ocean",/\b(ocean|underwater|sea|mermaid|reef|coral)\b/i.test([island.name,...r.items.map(x=>x.name)].join(" ")));
  $("cloud").textContent=weather.includes("rain")?"🌧️":weather.includes("snow")?"❄️":weather.includes("rainbow")?"🌈":"☁️";$("cloud2").textContent=weather.includes("rainbow")?"🌈":"☁️";
  const fixed=r.items.filter(x=>x!==island&&["tree","flower","building","vehicle","decoration","3d"].includes(x.type));
