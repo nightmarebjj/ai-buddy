@@ -14,7 +14,7 @@
 <section class="card"><div class="head"><h3>✏️ Your code studio</h3><span class="sub" id="saveState">Ready to create</span></div>
 <div class="tools"><span class="tool active">● AI run</span><span class="tool" id="aiState">Checking local AI…</span><button class="tool" id="downloadBtn">⬇ Save code</button></div>
 <div class="editorbox"><div class="gutter" id="gutter">1</div><textarea class="code" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Describe what you want to create" placeholder="Describe anything you want to create… For example: make a purple dragon that can fly"></textarea></div>
-<div class="actions"><button class="primary" id="runBtn">▶ RUN &amp; BUILD</button><button class="secondary" id="resetBtn">↺ Start over</button><button class="gold" id="ideaBtn">✨ Surprise me</button></div>
+<div class="actions"><button class="primary" id="runBtn">▶ RUN &amp; BUILD</button><button class="secondary" id="cancelBtn" hidden>✖ Cancel build</button><button class="secondary" id="resetBtn">↺ Start over</button><button class="gold" id="ideaBtn">✨ Surprise me</button></div>
 <div class="status" id="status" role="status" aria-live="polite">Your next idea is waiting to be built!</div><ul class="errors" id="errors"></ul>
 <div class="hint"><b>▶ You are in control:</b> Editing never builds the game by itself. Click <b>RUN &amp; BUILD</b> when you are ready. To make something change color when clicked, add a line like <code> when clicked color red</code> under the thing you want to click.</div></section>
 <section class="card"><div class="head"><h3>🎨 Your game world</h3><span class="sub">🟢 YOUR PREVIEW</span></div><div class="stagewrap"><div class="stage" id="stage"><div class="sun"></div><div class="cloud" id="cloud">☁️</div><div class="cloud cloud2" id="cloud2">☁️</div><div class="stars">✦　✧　✦　　✧　✦</div><div class="rainfx"></div><div class="sea"></div><div class="ground" id="ground" aria-label="Your creation will appear here after you run it"></div></div><div class="previewfoot"><span id="worldCount">Your world is ready when you are</span><span id="worldWeather">☀️ Sunny day</span></div></div></section></div>
@@ -34,7 +34,7 @@ space:"island Moon Base\n color purple\n weather night\n trees 2\n flowers 0\n\n
 candy:"island Candy Cloud\n color pink\n weather rainbow\n trees 4\n flowers 18\n\ncharacter Sugar\n color purple\n can dance\n\nanimal Gumdrop Bunny\n color pink\n can hop\n\nobject Lollipop\n color red"};
 const palette={pink:"#efb6d0",purple:"#c6afea",blue:"#9ec9e8",green:"#a8d58e",yellow:"#f0d887",orange:"#efb37b",red:"#eaa0a0",white:"#f7f5e9",brown:"#c49b75",turquoise:"#83d8cf",gold:"#f0cf73",black:"#7c8494"};
 const emojis={mat:"🥋",tree:"🌳",flower:"🌸",elephant:"🐘",lion:"🦁",tiger:"🐯",monkey:"🐵",giraffe:"🦒",zebra:"🦓",shark:"🦈",whale:"🐳",octopus:"🐙",crab:"🦀",snail:"🐌",snake:"🐍",owl:"🦉",eagle:"🦅",chicken:"🐔",duck:"🦆",sheep:"🐑",pig:"🐷",cow:"🐮",goat:"🐐",deer:"🦌",wolf:"🐺",koala:"🐨",kangaroo:"🦘",hedgehog:"🦔",bat:"🦇",swan:"🦢",peacock:"🦚",parrot:"🦜",flamingo:"🦩",seal:"🦭",jellyfish:"🪼",lobster:"🦞",shrimp:"🦐",coral:"🪸",shell:"🐚",palm:"🌴",cactus:"🌵",plant:"🪴",rose:"🌹",tulip:"🌷",sunflower:"🌻",mushroom:"🍄",volcano:"🌋",tent:"⛺",lighthouse:"🗼",windmill:"🌬️",school:"🏫",hospital:"🏥",train:"🚆",airplane:"✈️",helicopter:"🚁",bicycle:"🚲",motorcycle:"🏍️",bus:"🚌",truck:"🚚",tractor:"🚜",submarine:"🛟",robot:"🤖",alien:"👽",astronaut:"🧑‍🚀",wizard:"🧙",princess:"👸",knight:"🛡️",pirate:"🏴‍☠️",ninja:"🥷",superhero:"🦸",ghost:"👻",monster:"👾",zombie:"🧟",mermaid:"🧜",fairy:"🧚",ball:"⚽",basketball:"🏀",football:"🏈",tennis:"🎾",baseball:"⚾",volleyball:"🏐",trophy:"🏆",medal:"🏅",bench:"🪑",chair:"🪑",lamp:"💡",clock:"🕒",piano:"🎹",guitar:"🎸",drum:"🥁",camera:"📷",book:"📘",key:"🔑",treasure:"💎",gem:"💎",crystal:"🔮",sword:"⚔️",shield:"🛡️",crown:"👑",heart:"❤️",balloon:"🎈",kite:"🪁",building:"🏠",house:"🏠",castle:"🏰",rocket:"🚀",boat:"⛵",ship:"🚢",car:"🚗",cloud:"☁️",star:"⭐",sun:"☀️",moon:"🌙",mountain:"⛰️",bridge:"🌉",fountain:"⛲",cake:"🎂",lollipop:"🍭",rainbow:"🌈",dinosaur:"🦖",dino:"🦖",bunny:"🐰",rabbit:"🐰",cat:"🐱",dog:"🐶",fox:"🦊",dolphin:"🐬",turtle:"🐢",bird:"🐦",fish:"🐠",dragon:"🐉",unicorn:"🦄",butterfly:"🦋",frog:"🐸",penguin:"🐧",panda:"🐼",bear:"🐻",horse:"🐴",bee:"🐝",character:"🧑",animal:"🐾",pet:"🐾",object:"✨"};
-let debounce=null;
+let debounce=null,activeBuildController=null;
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function parse(source){
  const items=[],problems=[];
@@ -253,7 +253,7 @@ const AI_SYSTEM="You are the natural-language compiler and creative interpreter 
 async function askLocalAI(messages){
  const safeMessages=messages.map((m,i)=>i===messages.length-1&&m.role==="user"?{...m,content:m.content+"\n/no_think"}:m);
  const requestBody={model:AI_MODEL,stream:false,think:false,format:"json",options:{temperature:0.1,num_predict:2400},messages:safeMessages};
- const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(requestBody)});
+ const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(requestBody),signal:activeBuildController?activeBuildController.signal:undefined});
  let payload={};try{payload=await response.json();}catch(e){}
  if(!response.ok)throw new Error(payload.error||("Local AI request failed ("+response.status+")."));
  const content=payload.message&&typeof payload.message.content==="string"?payload.message.content:(typeof payload.response==="string"?payload.response:"");
@@ -298,7 +298,7 @@ function cacheKey(source){return 'coding-islands-ai:'+String(source||'').trim().
 async function runInstantly(){
  const source=box.value;
  if(!source.trim()){status.className='status bad';status.textContent='Write an idea first, then press RUN!';box.focus();return;}
- const button=$('runBtn');if(button.disabled)return;button.disabled=true;let waitTimer=null,waitStarted=0;
+ const button=$('runBtn');if(button.disabled)return;button.disabled=true;activeBuildController=new AbortController();$('cancelBtn').hidden=false;let waitTimer=null,waitStarted=0;
  try{
   if(looksLikeNativeCode(source)){if(!render(source))throw new Error('Fix the notes below, then build again.');status.className='status good';status.textContent='⚡ Built instantly — no AI wait!';return;}
   const key=cacheKey(source);let cached=null;try{cached=localStorage.getItem(key);}catch(e){}
@@ -314,8 +314,8 @@ async function runInstantly(){
   const result=await compileWithAI(source);if(!render(result.code))throw new Error('The game engine could not build the AI result. Your original code is safe.');
   try{localStorage.setItem(key,result.code);}catch(e){}
   status.className='status good';status.textContent='✨ AI understood your idea and built it! This translation is saved for instant repeat runs.';
- }catch(error){status.className='status bad';const message=String(error&&error.message||error);status.textContent=message.includes('Failed to fetch')||message.includes('404')||message.includes('Not found')?'Local AI is not connected on this page. Open http://127.0.0.1:8765/ to use AI on this computer.':message;
- }finally{if(waitTimer)window.clearInterval(waitTimer);button.disabled=false;button.textContent='▶ RUN & BUILD';}
+ }catch(error){status.className='status bad';const message=String(error&&error.message||error);status.textContent=error&&error.name==='AbortError'?'Build cancelled. Your original instructions are safe.':message.includes('Failed to fetch')||message.includes('404')||message.includes('Not found')?'Local AI is not connected on this page. Open http://127.0.0.1:8765/ to use AI on this computer.':message;
+ }finally{if(waitTimer)window.clearInterval(waitTimer);activeBuildController=null;$('cancelBtn').hidden=true;button.disabled=false;button.textContent='▶ RUN & BUILD';}
 }
 async function checkLocalAI(){
  const badge=$("aiState");
@@ -332,7 +332,7 @@ function save(){try{localStorage.setItem("coding-islands-code",box.value);$("sav
 function changed(){updateGutter();save();status.className="status";status.textContent="Code changed. Press RUN & BUILD when you are ready.";}
 box.addEventListener("input",changed);box.addEventListener("scroll",()=>$("gutter").scrollTop=box.scrollTop);
 box.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();box.setRangeText(" ",box.selectionStart,box.selectionEnd,"end");changed();}if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();runInstantly();}});
-$("runBtn").onclick=runInstantly;$("resetBtn").onclick=()=>{box.value=START;changed();};
+$("runBtn").onclick=runInstantly;$("cancelBtn").onclick=()=>{if(activeBuildController)activeBuildController.abort();};$("resetBtn").onclick=()=>{box.value=START;changed();};
 $("ideaBtn").onclick=()=>{const keys=Object.keys(examples);let k=keys[Math.floor(Math.random()*keys.length)];if(examples[k]===box.value)k=keys[(keys.indexOf(k)+1)%keys.length];box.value=examples[k];changed();};
 document.querySelectorAll("[data-sample]").forEach(b=>b.onclick=()=>{box.value=examples[b.dataset.sample];changed();});
 
