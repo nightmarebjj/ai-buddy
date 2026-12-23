@@ -75,7 +75,7 @@ function parse(source){
    if(explicitIsland){problems.push({line:n,message:"One world per build. Put all characters and objects in the same world."});current=null;return;}
    explicitIsland=true;
   }
-  current={type,name,props:{},line:n};if(is3d)current.props.is3d="yes";items.push(current);if(type==="island")island=current;
+  current={type,name,props:{},line:n};if(is3d)current.props.is3d="yes";if(type==="island"&&Object.keys(implicitScene.props).length){current.props={...implicitScene.props,...current.props};implicitScene.props={};}items.push(current);if(type==="island")island=current;
  });
  if(!hasContent){problems.push({line:1,message:"Describe anything you want to create, then press RUN & BUILD."});return {items,problems,island:null};}
  if(!island){
