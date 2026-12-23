@@ -250,14 +250,16 @@ async function compileWithAI(source){
  throw new Error("I couldn't make safe game instructions from that yet. Try describing what you want in a simpler way.");
 }
 function looksLikeNativeCode(source){
- const lines=String(source||'').replace(/\r/g,'').split('\n').map(x=>x.trim()).filter(x=>x&&!x.startsWith('#')&&!x.startsWith('//'));
- if(!lines.length||!/^island\s+.+$/i.test(lines[0]))return false;
- return lines.every((line,index)=>{
-  if(index===0)return /^island\s+.+$/i.test(line);
-  return /^(?:color|weather|trees|flowers|size|can)\b/i.test(line)||
-   /^when\s+(?:(?:i|you|w)\s+)?clicked\s+(?:color|clolor|colour)\b/i.test(line)||
-   /^no\s+words\s+on\s+(?:the\s+)?(?:mat|island)$/i.test(line)||
-   /^(?:character|animal|pet|object|tree|flower|building|vehicle|decoration|3d)\s+.+$/i.test(line);
+ const lines=String(source||"").replace(/\r/g,"").split("\n").map(x=>x.trim()).filter(x=>x&&!x.startsWith("#")&&!x.startsWith("//"));
+ if(!lines.length)return false;
+ let hasThing=false;
+ return lines.every(line=>{
+  if(/^(?:3d\s+island|island|world|scene)\s+.+$/i.test(line)){hasThing=true;return true;}
+  if(/^(?:character|animal|pet|object|tree|flower|building|vehicle|decoration|3d)\s+.+$/i.test(line)){hasThing=true;return true;}
+  if(/^(?:color|weather|trees|flowers|size|can)\b/i.test(line))return hasThing;
+  if(/^when\s+(?:(?:i|you|w)\s+)?clicked\s+(?:color|clolor|colour)\b/i.test(line))return hasThing;
+  if(/^no\s+words\s+on\s+(?:the\s+)?(?:mat|island|world|scene)$/i.test(line))return true;
+  return false;
  });
 }
 function cacheKey(source){return 'coding-islands-ai:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
