@@ -385,7 +385,7 @@ function looksLikeNativeCode(source){
   return false;
  });
 }
-function cacheKey(source){return 'coding-islands-ai:v37:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function cacheKey(source){return 'coding-islands-ai:v38:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
 async function runInstantly(){
  const source=box.value;
  if(!source.trim()){status.className='status bad';status.textContent='Write an idea first, then press RUN!';box.focus();return;}
@@ -422,7 +422,7 @@ function updateGutter(){ $("gutter").textContent=Array.from({length:box.value.sp
 function save(){try{localStorage.setItem("coding-islands-code",box.value);$("saveState").textContent="✓ Saved on this device";}catch(e){$("saveState").textContent="Ready to create";}}
 function changed(){updateGutter();save();status.className="status";status.textContent="Your idea changed. Press RUN & BUILD when you are ready.";}
 box.addEventListener("input",changed);box.addEventListener("scroll",()=>$("gutter").scrollTop=box.scrollTop);
-box.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();box.setRangeText(" ",box.selectionStart,box.selectionEnd,"end");changed();}if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();runInstantly();}});
+box.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();box.setRangeText(" ",box.selectionStart,box.selectionEnd,"end");changed();}});
 $("playBtn").onclick=()=>{const on=stagewrap.classList.toggle("playing");document.body.classList.toggle("playing-game",on);$("playBtn").textContent=on?"✕ Exit play":"▶ Play";};document.addEventListener("keydown",event=>{if(event.key==="Escape"&&stagewrap.classList.contains("playing")){$("playBtn").click();}});$("runBtn").onclick=runInstantly;$("cancelBtn").onclick=()=>{if(activeBuildController)activeBuildController.abort();};$("resetBtn").onclick=()=>{if(activeBuildController)activeBuildController.abort();if(stagewrap.classList.contains("playing"))$("playBtn").click();box.value=START;$("playBtn").disabled=true;ground.innerHTML="";ground.classList.add("empty");ground.classList.remove("mat-mode","island-3d","world-3d","free-scene");ground.style.background="";ground.style.removeProperty("--island-color");ground.style.cursor="";ground.onclick=null;stage.classList.remove("has-world","weather-set","night","snow","rain","ocean","forest","desert","space","volcano","candy","city","beach","mountain","winter");$("cloud").textContent="☁️";$("cloud2").textContent="☁️";$("worldCount").textContent="Your world is ready when you are";$("worldWeather").textContent="☀️ Sunny day";errors.innerHTML="";changed();};
 $("ideaBtn").onclick=()=>{const keys=Object.keys(examples);let k=keys[Math.floor(Math.random()*keys.length)];if(examples[k]===box.value)k=keys[(keys.indexOf(k)+1)%keys.length];box.value=examples[k];changed();};
 document.querySelectorAll("[data-sample]").forEach(b=>b.onclick=()=>{box.value=examples[b.dataset.sample];changed();});
