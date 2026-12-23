@@ -9,9 +9,9 @@
 <section class="card"><div class="head"><h3>✏️ Your code studio</h3><span class="sub" id="saveState">Ready to create</span></div>
 <div class="tools"><button class="tool active" id="liveBtn" aria-pressed="true">● Live preview</button><button class="tool" id="downloadBtn">⬇ Save code</button></div>
 <div class="editorbox"><div class="gutter" id="gutter">1</div><textarea class="code" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Write your Coding Islands code"></textarea></div>
-<div class="actions"><button class="primary" id="runBtn">▶ Build my island</button><button class="secondary" id="resetBtn">↺ Start over</button><button class="gold" id="ideaBtn">✨ Surprise me</button></div>
+<div class="actions"><button class="primary" id="aiRunBtn">✨ AI understand &amp; build</button><button class="secondary" id="runBtn">▶ Run my code</button><button class="secondary" id="resetBtn">↺ Start over</button><button class="gold" id="ideaBtn">✨ Surprise me</button></div>
 <div class="status" id="status" role="status" aria-live="polite">Your island is waiting for its first idea!</div><ul class="errors" id="errors"></ul>
-<div class="hint"><b>🌟 The one special rule:</b> Write a thing on its own line. Put its details underneath with <b>exactly one space</b> at the start. Blank lines between things are optional!</div></section>
+<div class="hint"><b>✨ AI builder:</b> Type your idea in your own words or simple code. The AI understands what you mean, turns it into Coding Islands code, then runs it. You can still use <b>Run my code</b> to test the simple language directly.</div></section>
 <section class="card"><div class="head"><h3>🎨 Your living world</h3><span class="sub">🟢 YOUR PREVIEW</span></div><div class="stagewrap"><div class="stage" id="stage"><div class="sun"></div><div class="cloud" id="cloud">☁️</div><div class="cloud cloud2" id="cloud2">☁️</div><div class="stars">✦　✧　✦　　✧　✦</div><div class="rainfx"></div><div class="sea"></div><div class="ground" id="ground"><div class="islandtitle">My Happy Island</div><span class="sprite">🌴</span><span class="sprite">🌺</span><div class="thing"><div class="face">🧚</div><b>Sky</b><small>can fly</small></div><div class="thing"><div class="face">🐰</div><b>Berry</b><small>can hop</small></div></div></div><div class="previewfoot"><span id="worldCount">1 island · 2 friends</span><span id="worldWeather">☀️ Sunny day</span></div></div></section></div>
 <div class="below"><section class="card mini"><h3>💡 Pick a starting idea</h3><div class="samples"><button class="sample" data-sample="rainbow">🌈 Rainbow island</button><button class="sample" data-sample="dino">🦖 Dino land</button><button class="sample" data-sample="ocean">🐬 Ocean world</button><button class="sample" data-sample="space">🚀 Space island</button><button class="sample" data-sample="candy">🍭 Candy land</button></div></section>
 <section class="card mini"><h3>📖 Little language guide</h3><div class="guide"><div><code>island Rainbow Bay</code><span>Make your island</span></div><div><code>character Luna</code><span>Add a character</span></div><div><code>animal Bunny</code><span>Add an animal</span></div><div><code>tree Magic Tree</code><span>Grow a special tree</span></div><div><code> color purple</code><span>Choose a color</span></div><div><code> can fly</code><span>Give it an ability</span></div><div><code>weather sunny</code><span>Change the sky</span></div><div><code>flowers 12</code><span>Grow lots of flowers</span></div></div></section></div>
@@ -20,6 +20,7 @@
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id),box=$("code"),status=$("status"),errors=$("errors"),ground=$("ground"),stage=$("stage");
+const AI_API_URL="https://coding-islands-ai.onrender.com";
 const START="island Rainbow Island\n color pink\n weather sunny\n trees 8\n flowers 5\n\ncharacter Luna\n color purple\n size small\n can fly\n\nanimal Bunny\n color white\n can hop";
 const examples={
 rainbow:START,
@@ -89,12 +90,50 @@ function render(){
  $("worldWeather").textContent=weather.includes("night")?"🌙 Night sky":weather.includes("rain")||weather.includes("storm")?"🌧️ Rainy day":weather.includes("snow")?"❄️ Snowy day":weather.includes("rainbow")?"🌈 Rainbow sky":"☀️ Sunny day";
  status.className="status good";status.textContent="🎉 Your world is built! Change a line and see what happens.";return true;
 }
+function planToCode(plan){
+ const lines=["island "+plan.island.name];
+ if(plan.island.color&&plan.island.color!=="none")lines.push(" color "+plan.island.color);
+ lines.push(" weather "+plan.island.weather," trees "+plan.trees," flowers "+plan.flowers);
+ (plan.things||[]).forEach(item=>{
+  lines.push("",item.kind+" "+item.name);
+  if(item.color&&item.color!=="none")lines.push(" color "+item.color);
+  if(item.size&&item.size!=="none")lines.push(" size "+item.size);
+  (item.abilities||[]).forEach(a=>lines.push(" can "+a));
+ });
+ return lines.join("\n");
+}
+async function buildWithAI(){
+ const btn=$("aiRunBtn");
+ const original=btn.textContent;
+ btn.disabled=true;btn.textContent="🧠 Understanding...";
+ status.className="status";status.textContent="The AI is reading your idea and turning it into island code...";
+ errors.innerHTML="";
+ try{
+  const response=await fetch(AI_API_URL+"/api/interpret",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({code:box.value})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"The AI builder could not understand that yet.");
+  if(!data.plan||!data.plan.island||!Array.isArray(data.plan.things))throw new Error("The AI returned an island plan I couldn't run. Please try again.");
+  box.value=planToCode(data.plan);
+  updateGutter();save();clearTimeout(debounce);
+  if(!render())throw new Error("I translated your idea, but one of the generated lines needs fixing.");
+  status.className="status good";
+  status.textContent="✨ "+(data.plan.message||"Your idea was translated into code and built!")+" You can edit the generated code and run it again.";
+ }catch(error){
+  status.className="status bad";
+  status.textContent=error.message||"The AI builder is unavailable. Please try again.";
+ }finally{
+  btn.disabled=false;btn.textContent=original;
+ }
+}
 function updateGutter(){ $("gutter").textContent=Array.from({length:box.value.split("\n").length},(_,i)=>i+1).join("\n");}
 function save(){try{localStorage.setItem("coding-islands-code",box.value);$("saveState").textContent="✓ Saved on this device";}catch(e){$("saveState").textContent="Ready to create";}}
 function changed(){updateGutter();save();if(live){clearTimeout(debounce);debounce=setTimeout(render,250);}}
 box.addEventListener("input",changed);box.addEventListener("scroll",()=>$("gutter").scrollTop=box.scrollTop);
 box.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();box.setRangeText(" ",box.selectionStart,box.selectionEnd,"end");changed();}if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();render();}});
-$("runBtn").onclick=render;$("resetBtn").onclick=()=>{box.value=START;changed();render();};
+$("runBtn").onclick=render;$("aiRunBtn").onclick=buildWithAI;$("resetBtn").onclick=()=>{box.value=START;changed();render();};
 $("ideaBtn").onclick=()=>{const keys=Object.keys(examples);let k=keys[Math.floor(Math.random()*keys.length)];if(examples[k]===box.value)k=keys[(keys.indexOf(k)+1)%keys.length];box.value=examples[k];changed();render();};
 document.querySelectorAll("[data-sample]").forEach(b=>b.onclick=()=>{box.value=examples[b.dataset.sample];changed();render();});
 $("liveBtn").onclick=()=>{live=!live;$("liveBtn").classList.toggle("active",live);$("liveBtn").setAttribute("aria-pressed",String(live));$("liveBtn").textContent=live?"● Live preview":"○ Live preview";if(live)render();};
