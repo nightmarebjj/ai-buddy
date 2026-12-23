@@ -139,7 +139,7 @@ function render(source=box.value){
   if(x.type==="3d")decor.push(shapeMarkup(x,p.noWords));
   else{
    const shade=palette[(x.props.color||"").toLowerCase()]||"",size=(x.props.size||"").toLowerCase(),font=size==="huge"?"48px":size==="big"?"38px":size==="small"?"20px":"32px",action=clickColor(x.props.when),acts=abilityList(x),act=acts[0]||"";
-   decor.push('<span class="sprite" tabindex="0" role="group" aria-label="Move '+esc(x.name)+(acts.length?'; click to '+acts.join(", "):action?'; click to change color':'')+'"'+(action?' data-click-color="'+action+'"':'')+(act?' data-ability="'+act+'" data-abilities="'+acts.join(",")+'"':'')+' style="'+itemPositionStyle(x)+(shade?'color:'+shade+';':'')+'font-size:'+font+'"'+(p.noWords?'':' title="'+esc(x.name)+(acts.length?' — click to '+acts.join(", "):action?' — click to change color':'')+'"')+'>'+icon(x)+'</span>');
+   decor.push('<span class="sprite" tabindex="0" role="group" aria-label="Move '+esc(x.name)+(acts.length?'; click to '+acts.join(", "):action?'; click to change color':'')+'"'+(action?' data-click-color="'+action+'"':'')+(act?' data-ability="'+act+'" data-abilities="'+acts.join(",")+'"':'')+' style="'+itemPositionStyle(x)+(shade?'background:'+shade+';border-radius:12px;padding:5px;':'')+'font-size:'+font+'"'+(p.noWords?'':' title="'+esc(x.name)+(acts.length?' — click to '+acts.join(", "):action?' — click to change color':'')+'"')+'>'+icon(x)+'</span>');
   }
  });
  const shades={black:"#222831",white:"#ffffff",red:"#ef7777",blue:"#78b9ed",green:"#80c99a",purple:"#b69ae8",pink:"#f3a9cf",yellow:"#f4d56e",orange:"#f3ad70",brown:"#a87955",gray:"#aab2bb",grey:"#aab2bb",turquoise:"#73d4ce",gold:"#e7bd52"};
@@ -385,7 +385,7 @@ function looksLikeNativeCode(source){
   return false;
  });
 }
-function cacheKey(source){return 'coding-islands-ai:v34:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function cacheKey(source){return 'coding-islands-ai:v35:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
 async function runInstantly(){
  const source=box.value;
  if(!source.trim()){status.className='status bad';status.textContent='Write an idea first, then press RUN!';box.focus();return;}
