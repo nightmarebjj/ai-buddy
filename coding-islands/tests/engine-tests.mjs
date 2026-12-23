@@ -143,6 +143,7 @@ assert.equal(engine.removeUnrequestedWorld("island Jiu Jitsu Mat\n color blue", 
 assert.equal(engine.removeUnrequestedWorld("island My Island\nanimal Dragon", "make a dragon, no island"), "animal Dragon");
 assert.equal(engine.removeUnrequestedWorld("island My Mat\nobject Ball", "make a ball, don\x27t make a mat"), "object Ball");
 assert.equal(engine.removeUnrequestedWorld("island My Island\nobject World Cup Ball", "make a world cup ball with a red stripe"), "object World Cup Ball");
+assert.equal(engine.removeUnrequestedWorld("island My Island\\nanimal Island Fox", "make an island fox with blue fur"), "animal Island Fox");
 assert.equal(engine.removeUnrequestedWorld("island My Island\nobject Map", "make a world map"), "object Map");
 
 const promptStart = script.indexOf("const AI_SYSTEM=");
@@ -173,4 +174,4 @@ assert.ok(script.includes('size==="huge"?1.6'), "3D shapes support huge size");
 assert.ok(script.includes("themeGround[groundTheme]"), "scene themes tint the playable ground");
 assert.ok(script.includes("sceneTheme.includes(key)"), "named worlds infer their ground theme");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 93} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 94} checks.`);
