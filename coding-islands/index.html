@@ -66,10 +66,10 @@ function render(){
  const fixed=r.items.filter(x=>x!==island&&["tree","flower","building","vehicle","decoration"].includes(x.type));
  const actors=r.items.filter(x=>x!==island&&!["tree","flower","building","vehicle","decoration"].includes(x.type));
  const trees=number(p.trees,0),flowers=number(p.flowers,0),decor=[];
- for(let i=0;i<trees;i++)decor.push('<span class="sprite" aria-label="tree">🌴</span>');
- for(let i=0;i<flowers;i++)decor.push('<span class="sprite" aria-label="flower">🌺</span>');
- fixed.forEach(x=>decor.push('<span class="sprite" title="'+esc(x.name)+'">'+icon(x)+'</span>'));
- const cards=actors.map(x=>'<div class="thing"><div class="face">'+icon(x)+'</div><b>'+esc(x.name)+'</b><small>'+esc(ability(x))+'</small></div>');
+ for(let i=0;i<Math.min(trees,60);i++)decor.push('<span class="sprite" aria-label="tree">🌴</span>');
+ for(let i=0;i<Math.min(flowers,60);i++)decor.push('<span class="sprite" aria-label="flower">🌺</span>');
+ fixed.slice(0,120).forEach(x=>decor.push('<span class="sprite" title="'+esc(x.name)+'">'+icon(x)+'</span>'));
+ const cards=actors.slice(0,120).map(x=>'<div class="thing"><div class="face">'+icon(x)+'</div><b>'+esc(x.name)+'</b><small>'+esc(ability(x))+'</small></div>');
  ground.innerHTML='<div class="islandtitle">'+esc(island.name)+'</div>'+decor.join("")+cards.join("");
  $("worldCount").textContent="1 island · "+actors.length+" friends · "+(trees+fixed.filter(x=>x.type==="tree").length)+" trees · "+(flowers+fixed.filter(x=>x.type==="flower").length)+" flowers";
  $("worldWeather").textContent=weather.includes("night")?"🌙 Night sky":weather.includes("rain")||weather.includes("storm")?"🌧️ Rainy day":weather.includes("snow")?"❄️ Snowy day":weather.includes("rainbow")?"🌈 Rainbow sky":"☀️ Sunny day";
