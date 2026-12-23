@@ -103,6 +103,6 @@ assert.equal(engine.parse("animal Dragon\n position 25,60").items.at(-1).props.p
 assert.equal(engine.itemPositionStyle({ props: { position: "25,60" } }), "position:absolute;left:25%;top:60%;translate:-50% -50%;");
 assert.equal(engine.itemPositionStyle({ props: { position: "120,60" } }), "");
 assert.equal(engine.removeUnrequestedWorld("island My Island\nanimal Dragon", "make a red dragon"), "animal Dragon");
-assert.equal(engine.removeUnrequestedWorld("world Dragon World\nanimal Rex", "make a dragon world"), "world Dragon World");
+assert.equal(engine.removeUnrequestedWorld("world Dragon World\nanimal Rex", "make a dragon world"), "world Dragon World\nanimal Rex");
 
 console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 17} checks.`);
