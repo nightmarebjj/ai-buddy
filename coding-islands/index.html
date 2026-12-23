@@ -83,7 +83,7 @@ function render(){
  for(let i=0;i<Math.min(flowers,60);i++)decor.push('<span class="sprite" aria-label="flower">🌺</span>');
  fixed.slice(0,120).forEach(x=>decor.push('<span class="sprite" title="'+esc(x.name)+'">'+icon(x)+'</span>'));
  const shades={black:"#222831",white:"#ffffff",red:"#ef7777",blue:"#78b9ed",green:"#80c99a",purple:"#b69ae8",pink:"#f3a9cf",yellow:"#f4d56e",orange:"#f3ad70",brown:"#a87955",gray:"#aab2bb",grey:"#aab2bb",turquoise:"#73d4ce"};
-  const cards=actors.slice(0,120).map(x=>{const c=(x.props.color||"").toLowerCase(),shade=shades[c],dark=["black","blue","purple","brown"].includes(c),style=shade?' style="background:'+shade+';color:'+(dark?"white":"#18384a")+'"':"";return '<div class="thing"'+style+'><div class="face">'+icon(x)+'</div><b>'+esc(x.name)+'</b><small>'+esc(ability(x))+'</small>';});
+  const cards=actors.slice(0,120).map(x=>{const c=(x.props.color||"").toLowerCase(),shade=shades[c],dark=["black","blue","purple","brown"].includes(c),style=shade?' style="background:'+shade+';color:'+(dark?"white":"#18384a")+'"':"";return '<div class="thing"'+style+'><div class="face">'+icon(x)+'</div><b>'+esc(x.name)+'</b><small>'+esc(ability(x))+'</small></div>';});
  ground.innerHTML='<div class="islandtitle">'+esc(island.name)+'</div>'+decor.join("")+cards.join("");
  $("worldCount").textContent="1 island · "+actors.length+" friends · "+(trees+fixed.filter(x=>x.type==="tree").length)+" trees · "+(flowers+fixed.filter(x=>x.type==="flower").length)+" flowers";
  $("worldWeather").textContent=weather.includes("night")?"🌙 Night sky":weather.includes("rain")||weather.includes("storm")?"🌧️ Rainy day":weather.includes("snow")?"❄️ Snowy day":weather.includes("rainbow")?"🌈 Rainbow sky":"☀️ Sunny day";
