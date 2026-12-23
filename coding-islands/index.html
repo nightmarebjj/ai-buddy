@@ -223,7 +223,7 @@ function normaliseForInstantRun(source){
   const n=name.toLowerCase();
   if(/\b(island|world|scene)$/i.test(n))return "island";
   if(/\bmat\b/.test(n))return "object";
-  if(/\bjiu.?jitsu\b/.test(n)&&! /\b( dojo|gym|academy|school|club|center|centre)\b/.test(n))return "object";
+  if(/\bjiu.?jitsu\b/.test(n)&&!/\b(?:dojo|gym|academy|school|club|center|centre)\b/.test(n))return "object";
   if(/\b(dragon|dinosaur|dino|tiger|lion|bear|bunny|rabbit|cat|dog|fox|wolf|dolphin|turtle|shark|whale|elephant|monkey|bird|fish|frog|penguin|panda|horse|unicorn|monster|alien|butterfly|owl|eagle|chicken|duck|sheep|pig|cow|goat|deer|koala|kangaroo|hedgehog|bat|swan|peacock|parrot|flamingo|seal|jellyfish|lobster|shrimp|octopus|crab|snail|snake|zebra|giraffe|bee)\b/.test(n))return "animal";
   if(/\b(person|girl|boy|man|woman|character|princess|knight|ninja|pirate|astronaut|wizard|fairy|mermaid|superhero|robot)\b/.test(n))return "character";
   if(/\b(cube|sphere|cylinder|cone|pyramid|torus|diamond|prism|capsule|ring)\b/.test(n))return "3d";
