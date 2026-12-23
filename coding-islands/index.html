@@ -114,94 +114,68 @@ function titleWords(value){
  return value.split(/\s+/).filter(Boolean).map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(" ");
 }
 function normaliseForInstantRun(source){
- let text=String(source||"").replace(/\r/g,"").trim();
- if(!text)return "";
- const rows=text.split("\n").map(line=>line.trim()).filter(Boolean);
- const output=[];
- let current="island";
- let seenIsland=false;
- const islandProps=[];
- const addThing=(kind,name,color=null,ability=null)=>{
-  output.push(kind+" "+titleWords(name));
-  current="thing";
-  if(color)output.push(" color "+color);
-  if(ability)output.push(" can "+ability);
+ const text=String(source||"").replace(/\\r/g,"").trim();
+ if(!text)return null;
+ const rows=text.split("\\n").map(line=>line.trim()).filter(Boolean);
+ // Native language is already handled by the strict parser; never rewrite it.
+ if(/^island\\s+.+$/i.test(rows[0]))return null;
+ const out=["island My Island"];
+ let current="island",made=false;
+ const colors=INSTANT_COLORS;
+ const abilityMap={fly:"fly",flying:"fly",flies:"fly",jump:"jump",jumping:"jump",swim:"swim",swimming:"swim",hop:"hop",hopping:"hop",run:"run",running:"run",sing:"sing",singing:"sing",roar:"roar",roaring:"roar",dance:"dance",dancing:"dance",climb:"climb",climbing:"climb",talk:"talk",talking:"talk"};
+ const typeFor=name=>{
+  const n=name.toLowerCase();
+  if(/\\b(mat|jiu.?jitsu|dojo|gym)\\b/.test(n))return "object";
+  if(/\\b(dragon|dinosaur|dino|tiger|lion|bear|bunny|rabbit|cat|dog|fox|wolf|dolphin|turtle|shark|whale|elephant|monkey|bird|fish|frog|penguin|panda|horse|unicorn|monster|alien|robot|butterfly)\\b/.test(n))return "animal";
+  if(/\\b(person|girl|boy|man|woman|character|princess|knight|ninja|pirate|astronaut|wizard|fairy|mermaid|superhero)\\b/.test(n))return "character";
+  if(/\\b(tree|palm|oak|pine)\\b/.test(n))return "tree";
+  if(/\\b(flower|rose|tulip|sunflower)\\b/.test(n))return "flower";
+  if(/\\b(house|home|castle|school|hospital|building|tower|lighthouse|dojo)\\b/.test(n))return "building";
+  if(/\\b(car|truck|bus|train|plane|airplane|boat|ship|rocket|helicopter|bicycle|bike)\\b/.test(n))return "vehicle";
+  return "object";
+ };
+ const add=(name,forcedType)=>{
+  let value=name.replace(/\\s+/g," ").replace(/^(?:a|an|the)\\s+/i,"").trim();
+  if(!value)return;
+  let color=null,ability=null,size=null;
+  const colorMatch=value.match(/\\b(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\\b/i);
+  if(colorMatch){color=colorMatch[1].toLowerCase();value=value.replace(colorMatch[0]," ").replace(/\\s+/g," ").trim();}
+  const sizeMatch=value.match(/\\b(giant|huge|enormous|big|large|tiny|little|small)\\b/i);
+  if(sizeMatch){const word=sizeMatch[1].toLowerCase();size=/giant|huge|enormous/.test(word)?"huge":/tiny|little|small/.test(word)?"small":"big";value=value.replace(sizeMatch[0]," ").replace(/\\s+/g," ").trim();}
+  for(const [word,action] of Object.entries(abilityMap)){
+   const re=new RegExp("\\\\b"+word+"\\\\b","i");
+   if(re.test(value)){ability=action;value=value.replace(re," ").replace(/\\s+/g," ").trim();break;}
+  }
+  value=value.replace(/\\b(that|which)\\s*$/i,"").trim();
+  if(!value)return;
+  const type=forcedType||typeFor(value);
+  out.push(type+" "+titleWords(value));current="thing";
+  if(color)out.push(" color "+color);
+  if(size)out.push(" size "+size);
+  if(ability)out.push(" can "+ability);
+  made=true;
  };
  for(let line of rows){
-  line=line.replace(/^#+\s*/,"").trim();
-  if(!line||line.startsWith("//"))continue;
-  if(/^no\s+words\s+(?:on|in)\s+(?:the\s+)?(?:mat|island)$/i.test(line)){output.push(line);current="island";continue;}
-  if(/^(?:3d\s+)?island\s+.+$/i.test(line)){
-   output.push(line);current="island";seenIsland=true;continue;
-  }
-  const explicit=line.match(/^(character|animal|pet|object|tree|flower|building|vehicle|decoration|3d)\s+(.+)$/i);
-  if(explicit){
-   output.push(explicit[1].toLowerCase()+" "+explicit[2].trim());
-   current="thing";continue;
-  }
-  const command=line.match(/^(?:please\s+)?(?:make|create|add|build|put)\s+(?:me\s+)?(?:a|an|the)?\s*(.+)$/i);
+  if(/^no\\s+(?:words|labels|writing)\\b/i.test(line)){out.push("no words on island");continue;}
+  if(/^island\\s+/i.test(line)){out[0]=line;current="island";continue;}
+  const explicit=line.match(/^(character|animal|pet|object|tree|flower|building|vehicle|decoration|3d)\\s+(.+)$/i);
+  if(explicit){out.push(explicit[1].toLowerCase()+" "+explicit[2]);current="thing";made=true;continue;}
+  const click=line.match(/^(?:when\\s+)?(?:i\\s+|you\\s+)?(?:click|tap|press|clicked)\\s+(?:it\\s+)?(?:to\\s+)?(?:change\\s+)?(?:the\\s+)?color\\s+(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)$/i);
+  if(click){out.push((current==="island"?"":" ")+"when clicked color "+click[1].toLowerCase());continue;}
+  const count=line.match(/^(?:add|make|grow)?\\s*(\\d+)\\s+(trees|flowers)\\b/i);
+  if(count){out.splice(1,0," "+count[2].toLowerCase()+" "+Math.min(60,Number(count[1])));continue;}
+  let command=line.match(/^(?:please\\s+)?(?:make|create|add|build|put|i want|give me)\\s+(.+)$/i);
   if(command){
-   let description=command[1].replace(/\b(?:on|to)\s+(?:my|the)\s+island\b/ig,"").trim();
-   const quantity=description.match(/^(\d+)\s+(trees|flowers)$/i);
-   if(quantity){
-    islandProps.push(" "+quantity[2].toLowerCase()+" "+Math.min(60,Number(quantity[1])));
-    continue;
-   }
-   const color=INSTANT_COLORS.find(c=>new RegExp("\\b"+c+"\\b","i").test(description));
-   if(color)description=description.replace(new RegExp("\\b"+color+"\\b","i")," ").replace(/\s+/g," ").trim();
-   let ability=null;
-   const abilityMap={flying:"fly",fly:"fly",hopping:"hop",jumping:"jump",swimming:"swim",running:"run",dancing:"dance",singing:"sing",glowing:"glow"};
-   for(const [word,action] of Object.entries(abilityMap)){
-    if(new RegExp("\\b"+word+"\\b","i").test(description)){
-     ability=action;description=description.replace(new RegExp("\\b"+word+"\\b","i")," ").replace(/\s+/g," ").trim();break;
-    }
-   }
-   description=description.replace(/^(?:a|an|the)\s+/i,"").replace(/\s+(?:please|for me)$/i,"").trim();
-   addThing("object",description||"New Creation",color,ability);
-   continue;
+   let desc=command[1].replace(/\\b(?:on|to)\\s+(?:my|the)\\s+island\\b/ig,"").replace(/\\bthat can\\b/i," ").replace(/\\bcan\\b/i," ").replace(/\\s+/g," ").trim();
+   add(desc);continue;
   }
-  const clickEvent=line.match(/^when\s+(?:(?:w|i|you)\s+)?clicked\s+(?:color|clolor|colour)\s+(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\b/i);
-  if(clickEvent){
-   const rule=" when clicked color "+clickEvent[1].toLowerCase();
-   if(current==="island")islandProps.push(rule);else output.push(rule);
-   continue;
-  }
-  const detail=line.match(/^(color|weather|trees|flowers|size|can)\s*(.*)$/i);
-  if(detail){
-   const key=detail[1].toLowerCase(),value=(detail[2]||"yes").trim();
-   if(current==="island"||key==="weather"||key==="trees"||key==="flowers"){
-    islandProps.push(" "+key+(value?" "+value:""));
-   }else{
-    output.push(" "+key+(value?" "+value:""));
-   }
-   continue;
-  }
-  const trailingDetail=line.match(/^(.+?)\s+(color|size|can)\s+(.+)$/i);
-  if(trailingDetail){
-   const name=trailingDetail[1].trim();
-   if(/^[a-z][\w-]*(?:\s+[\w-]+)+$/i.test(name))output.push(name);
-   else output.push("object "+titleWords(name));
-   output.push(" "+trailingDetail[2].toLowerCase()+" "+trailingDetail[3].trim());
-   current="thing";continue;
-  }
-  const leadingColor=line.match(/^(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\s+(.+)$/i);
-  if(leadingColor){
-   addThing("object",leadingColor[2],leadingColor[1].toLowerCase());
-   continue;
-  }
-  if(/^[a-z][\w-]*(?:\s+[\w-]+)+$/i.test(line)){
-   output.push(line);current="thing";continue;
-  }
-  if(/^[a-z][\w-]*$/i.test(line)){
-   addThing("object",line);continue;
-  }
-  output.push(line);
-  current="thing";
+  const detail=line.match(/^(color|weather|trees|flowers|size|can)\\s*(.*)$/i);
+  if(detail){const key=detail[1].toLowerCase(),value=(detail[2]||"yes").trim();out.push((current==="island"||["weather","trees","flowers"].includes(key)?" ":" ")+key+(value?" "+value:""));continue;}
+  if(/^[a-z][\\w-]*(?:\\s+[\\w-]+)+$/i.test(line)){add(line);continue;}
+  if(/^[a-z][\\w-]*$/i.test(line)){add(line);continue;}
+  return null;
  }
- if(!seenIsland)output.unshift("island My Island");
- const headerIndex=output.findIndex(line=>/^(?:3d\s+)?island\s+.+$/i.test(line));
- if(headerIndex>=0&&islandProps.length)output.splice(headerIndex+1,0,...islandProps);
- return output.join("\n");
+ return made?out.join("\\n"):null;
 }
 const AI_MODEL="qwen3:4b-instruct";
 const AI_SYSTEM="You are the natural-language compiler and creative interpreter for Coding Islands, a safe game for children.\nUnderstand what the child MEANS, not just exact keywords. Accept full sentences, fragments, lists, shorthand, speech-to-text, misspellings, phonetic spellings, playful wording, and mixed natural language/code. Silently correct obvious typos (clolor/colour -> color; jiujitsu/jiu jitsu/jujitsu -> jiujitsu). Preserve names the child chose.\nReturn ONLY valid JSON: {\"code\":\"...\"}.\n\nVALID GAME LANGUAGE:\n- Exactly one island first: island <name>. The island is the stage/world itself.\n- Island details (one leading space): color <color>; weather sunny/night/rain/storm/snow/rainbow; trees <0-60>; flowers <0-60>; when clicked color <color>.\n- Things start at the left edge: character, animal, pet, object, tree, flower, building, vehicle, decoration, or 3d <shape>.\n- Thing details (exactly one leading space): color <color>; size small/medium/big/huge; can <ability>; when clicked color <color>.\n- 3D shapes: cube, sphere, cylinder, cone, pyramid, torus, diamond, prism, capsule, ring.\n- \"no words\", \"no labels\", \"no writing\", \"blank mat\" means unindented \"no words on the mat\" for a mat or \"no words on island\" otherwise. Never invent text.\n- A Jiu-Jitsu/jiujitsu/jujitsu mat is the island itself, named \"jiujitsu mat\", not a tiny object.\n- A 3D island describes the whole world, not a tiny shape.\n\nUNDERSTAND BROADLY:\n- Recognize people, characters, animals, pets, dinosaurs, fantasy creatures, plants, trees, flowers, buildings, rooms, dojos, gyms, cities, roads, bridges, towers, vehicles, sports gear, toys, food, furniture, decorations, nature, weather, space objects, and custom creations.\n- Infer types: people -> character; creatures -> animal; plants -> tree/flower when suitable; buildings -> building; transport -> vehicle; geometric solids -> 3d; other tangible things -> object.\n- Understand synonyms: enormous/giant/huge -> size huge; tiny/little -> size small. Understand colors in any position and common variants (sky blue, navy, teal, aqua, cyan, lime, violet, magenta, silver, tan, gray/grey, rainbow). Map to nearest supported basic shade.\n- Understand quantities: dozen, lots, many, none, no, and number words; use trees/flowers counts when appropriate, clamped 0-60.\n- Supported abilities: fly, jump, swim, hop, run, sing, roar, dance, climb, talk. Map verb forms to \" can <ability>\".\n- Understand event wording (\"when I click it\", \"tap it\", \"on click\", \"when pressed\"). For color-change effects, put \" when clicked color <color>\" under the intended thing or island.\n- Understand themes (underwater, jungle, forest, desert, snowy, night, rainbow, space) using supported island weather/color and only explicitly requested or essential objects.\n- Understand relations (next to, beside, around, inside, on top of, behind, in front of) as placement intent, but don't invent unsupported coordinates.\n- Interpret \"make\", \"create\", \"add\", \"build\", \"put\", \"I want\", \"give me\", and bare noun phrases as creation requests. Handle multiple requests in one message.\n- If a custom object is unfamiliar, preserve the full descriptive name as an object instead of rejecting it.\n- If a feature is unsupported (online multiplayer, real internet data, custom sound, detailed physics, arbitrary scripts), build the closest safe visible supported result; never claim unsupported behavior works.\n\nQUALITY:\n- No HTML, JavaScript, CSS, markdown, executable code, or explanations.\n- Preserve names, colors, counts, and supported interactions. Never silently drop requested objects.\n- One island only. No random filler, labels, words, friends, or decorations.\n- Every detail line has exactly one leading space; every new thing starts at column 1.\n- If input is already valid Coding Islands code, preserve its intent and structure while fixing obvious typos only.\n- Make a reasonable interpretation; don't ask questions.";
@@ -256,6 +230,13 @@ async function runInstantly(){
   if(looksLikeNativeCode(source)){if(!render(source))throw new Error('Fix the notes below, then build again.');status.className='status good';status.textContent='⚡ Built instantly — no AI wait!';return;}
   const key=cacheKey(source);let cached=null;try{cached=localStorage.getItem(key);}catch(e){}
   if(cached&&render(cached)){status.className='status good';status.textContent='⚡ Built instantly from a saved AI translation!';return;}
+  // Try the local Coding Islands language converter before calling the slow AI.
+  const instantCode=normaliseForInstantRun(source);
+  if(instantCode&&render(instantCode)){
+   try{localStorage.setItem(key,instantCode);}catch(e){}
+   status.className='status good';status.textContent='⚡ Built instantly with the Coding Islands language — no AI wait!';
+   return;
+  }
   button.textContent='✨ AI IS BUILDING…';status.className='status';status.textContent='Understanding your idea with AI…';
   const result=await compileWithAI(source);if(!render(result.code))throw new Error('The game engine could not build the AI result. Your original code is safe.');
   try{localStorage.setItem(key,result.code);}catch(e){}
