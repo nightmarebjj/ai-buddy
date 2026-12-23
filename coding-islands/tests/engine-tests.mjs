@@ -80,6 +80,9 @@ const instantCases = [
   "make 2 people",
   "make 3 geese",
   "make 2 kids",
+  "make a blue dragon named Rex",
+  "make a red ball named Bob",
+  "make a huge purple bedroom called Liyana\x27s Room",
   "make 8 trees",
   "make 8 trees and 4 flowers",
   "make a red dragon and a blue tiger",
@@ -184,4 +187,4 @@ assert.ok(script.includes("themeGround[groundTheme]"), "scene themes tint the pl
 assert.ok(script.includes('weather==="night"?"space":weather==="snow"?"winter"'), "night and snow weather also tint the playable ground");
 assert.ok(script.includes("sceneTheme.includes(key)"), "named worlds infer their ground theme");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 104} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 107} checks.`);
