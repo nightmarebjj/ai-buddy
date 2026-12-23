@@ -188,6 +188,7 @@ function normaliseForInstantRun(source){
  const abilityMap={fly:"fly",flying:"fly",flies:"fly",jump:"jump",jumping:"jump",swim:"swim",swimming:"swim",hop:"hop",hopping:"hop",run:"run",running:"run",sing:"sing",singing:"sing",roar:"roar",roaring:"roar",dance:"dance",dancing:"dance",climb:"climb",climbing:"climb",talk:"talk",talking:"talk"};
  const typeFor=name=>{
   const n=name.toLowerCase();
+  if(/\b(island|world|scene)\b/.test(n))return "island";
   if(/\b(mat|jiu.?jitsu)\b/.test(n))return "object";
   if(/\b(dragon|dinosaur|dino|tiger|lion|bear|bunny|rabbit|cat|dog|fox|wolf|dolphin|turtle|shark|whale|elephant|monkey|bird|fish|frog|penguin|panda|horse|unicorn|monster|alien|butterfly|owl|eagle|chicken|duck|sheep|pig|cow|goat|deer|koala|kangaroo|hedgehog|bat|swan|peacock|parrot|flamingo|seal|jellyfish|lobster|shrimp|octopus|crab|snail|snake|zebra|giraffe|bee)\b/.test(n))return "animal";
   if(/\b(person|girl|boy|man|woman|character|princess|knight|ninja|pirate|astronaut|wizard|fairy|mermaid|superhero|robot)\b/.test(n))return "character";
