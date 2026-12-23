@@ -41,6 +41,7 @@ const parserCases = [
   ["multiple abilities", "animal Dragon\n can fly\n can jump", true],
   ["position", "animal Dragon\n position 25,60", true],
   ["scene theme", " theme forest\nanimal Dragon", true],
+  ["theme-only scene", " theme space", true],
   ["invalid theme", " theme underwater-cave\nanimal Dragon", false],
   ["bad position", "animal Dragon\n position 120,50", false],
   ["position without coordinates", "animal Dragon\n position 50", false],
@@ -140,4 +141,4 @@ for (const action of ["fly", "jump", "swim", "hop", "run", "sing", "roar", "danc
 }
 assert.ok(html.includes(".thing:focus-visible,.sprite:focus-visible,.shape3d:focus-visible"), "keyboard focus is visible");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 62} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 63} checks.`);
