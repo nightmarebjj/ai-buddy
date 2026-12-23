@@ -268,8 +268,13 @@ function normaliseForInstantRun(source){
   if(explicit){out.push(explicit[1].toLowerCase()+" "+explicit[2]);current="thing";made=true;continue;}
   const click=line.match(/^(?:when\s+)?(?:i\s+|you\s+|w\s+)?(?:click|tap|press|clicked)\s+(?:it\s+)?(?:to\s+)?(?:change\s+)?(?:the\s+)?(?:color|clolor|colour)\s+(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)$/i);
   if(click){out.push(" when clicked color "+click[1].toLowerCase());continue;}
-  const count=line.match(/^(?:add|make|grow)?\s*(\d+)\s+(trees|flowers)\b/i);
-  if(count){out.unshift(" "+count[2].toLowerCase()+" "+Math.min(60,Number(count[1])));made=true;continue;}
+  const countMatches=[...line.matchAll(/\b(\d+)\s+(trees|flowers)\b/ig)];
+  if(countMatches.length){
+   const leftover=line.replace(/\b(?:add|make|grow|and)\b/ig," ").replace(/\b\d+\s+(?:trees|flowers)\b/ig," ").replace(/[,&]/g," ").trim();
+   if(leftover)return null;
+   countMatches.forEach(count=>out.unshift(" "+count[2].toLowerCase()+" "+Math.min(60,Number(count[1]))));
+   made=true;continue;
+  }
   let command=line.match(/^(?:please\s+)?(?:make|create|add|build|put|i want|give me)\s+(.+)$/i);
   if(command){
    let desc=command[1].replace(/\b(?:on|to)\s+(?:my|the)\s+island\b/ig,"").replace(/\bthat can\b/i," ").replace(/\bcan\b/i," ").replace(/\s+/g," ").trim();
