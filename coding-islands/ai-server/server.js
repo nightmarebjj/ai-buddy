@@ -118,7 +118,7 @@ function extractOutputText(data) {
 
 function safeText(value, fallback, max = 48) {
   if (typeof value !== "string") return fallback;
-  const clean = value.replace(/[\\r\\n\\t<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  const clean = value.replace(/[\r\n\t<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
   return clean || fallback;
 }
 
@@ -186,7 +186,7 @@ const server = http.createServer(async (req, res) => {
       body: JSON.stringify({
         model: MODEL,
         instructions,
-        input: "Turn these Coding Islands instructions into a world plan:\\n\\n" + code,
+        input: "Turn these Coding Islands instructions into a world plan:\n\n" + code,
         max_output_tokens: 1200,
         text: { format: { type: "json_schema", name: "coding_islands_plan", strict: true, schema } }
       })
