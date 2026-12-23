@@ -238,6 +238,8 @@ function normaliseForInstantRun(source){
   let command=line.match(/^(?:please\s+)?(?:make|create|add|build|put|i want|give me)\s+(.+)$/i);
   if(command){
    let desc=command[1].replace(/\b(?:on|to)\s+(?:my|the)\s+island\b/ig,"").replace(/\bthat can\b/i," ").replace(/\bcan\b/i," ").replace(/\s+/g," ").trim();
+   const pieces=desc.split(/\s+and\s+(?=(?:a|an|the)\s+)/i);
+   if(pieces.length>1){pieces.forEach(piece=>add(piece));continue;}
    add(desc);continue;
   }
   const detail=line.match(/^(color|weather|trees|flowers|size|can)\s*(.*)$/i);
