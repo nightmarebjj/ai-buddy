@@ -93,6 +93,7 @@ for (const source of [
   "Create a pink candy island with rainbow skies, four trees, eighteen flowers, a purple character named Sugar that can dance, and a pink bunny that can hop.",
   "make a dragon with wings",
   "make a dragon in a castle",
+  "make a dragon in a forest",
   "make a rainbow island",
   "make a dog and 13 cats",
   "make a dog and 0 cats",
@@ -128,6 +129,7 @@ assert.ok(promptStart >= 0 && promptEnd > promptStart, "AI system prompt can be 
 const aiSystem = new Function(script.slice(promptStart, promptEnd) + ";return AI_SYSTEM;")();
 assert.ok(aiSystem.includes("Do NOT require an island declaration"), "AI does not force islands");
 assert.ok(aiSystem.includes("left=20,50; center=50,50; right=80,50"), "AI understands spatial positions");
+assert.ok(aiSystem.includes("put theme <theme> first"), "AI can choose a backdrop without creating a world");
 assert.ok(aiSystem.includes("no more than 120 individual things"), "AI knows the object limit");
 assert.ok(script.includes("island.name,p.theme"), "scene themes reach the backdrop renderer");
 assert.ok(script.includes("num_predict:1000"), "AI output budget is capped for speed");
@@ -138,4 +140,4 @@ for (const action of ["fly", "jump", "swim", "hop", "run", "sing", "roar", "danc
 }
 assert.ok(html.includes(".thing:focus-visible,.sprite:focus-visible,.shape3d:focus-visible"), "keyboard focus is visible");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 60} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 62} checks.`);
