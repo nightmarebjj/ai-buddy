@@ -38,7 +38,7 @@ function parse(source){
   if(raw.startsWith("\t")){problems.push({line:n,message:"Use one space instead of a tab for a detail."});return;}
   if(raw.startsWith(" ")){
    if(raw.startsWith("  ")){problems.push({line:n,message:"Too many spaces! Use exactly one before a detail."});return;}
-   if(/^(island|character|animal|pet|object|tree|flower|building|vehicle|decoration)\\s+/i.test(raw.slice(1).trim())){problems.push({line:n,message:"Start a new thing at the left edge. Only its details get one space."});return;}
+   if(/^(island|character|animal|pet|object|tree|flower|building|vehicle|decoration)\s+/i.test(raw.slice(1).trim())){problems.push({line:n,message:"Start a new thing at the left edge. Only its details get one space."});return;}
    if(!current){problems.push({line:n,message:"Add a thing before giving it details."});return;}
    const m=raw.slice(1).trim().match(/^([a-zA-Z][\w-]*)(?:\s+(.+))?$/);
    if(!m){problems.push({line:n,message:"Try a detail like color purple or can fly."});return;}
