@@ -278,13 +278,21 @@ const AI_SYSTEM="You are the natural-language compiler and creative interpreter 
 async function askLocalAI(messages){
  const safeMessages=messages.map((m,i)=>i===messages.length-1&&m.role==="user"?{...m,content:m.content+"\n/no_think"}:m);
  const requestBody={model:AI_MODEL,stream:false,think:false,format:"json",options:{temperature:0.1,num_predict:2400},messages:safeMessages};
- const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(requestBody),signal:activeBuildController?activeBuildController.signal:undefined});
- let payload={};try{payload=await response.json();}catch(e){}
- if(!response.ok)throw new Error(payload.error||("Local AI request failed ("+response.status+")."));
- const content=payload.message&&typeof payload.message.content==="string"?payload.message.content:(typeof payload.response==="string"?payload.response:"");
+ let payload={},content="",response;
+ for(let attempt=0;attempt<2;attempt++){
+  if(attempt===1){
+   status.textContent="The AI sent an empty answer. Trying once more…";
+   requestBody.messages=safeMessages.map((m,i)=>i===safeMessages.length-1?{...m,content:"Return a short, non-empty JSON object now. Do not include reasoning.\n\n"+m.content}:m);
+  }
+  response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(requestBody),signal:activeBuildController?activeBuildController.signal:undefined});
+  payload={};try{payload=await response.json();}catch(e){}
+  if(!response.ok)throw new Error(payload.error||("Local AI request failed ("+response.status+")."));
+  content=payload.message&&typeof payload.message.content==="string"?payload.message.content:(typeof payload.response==="string"?payload.response:"");
+  if(content.trim())break;
+ }
  if(!content.trim()){
   const reason=payload.done_reason?" (reason: "+payload.done_reason+")":"";
-  throw new Error("The AI returned an empty final answer"+reason+". Thinking mode is off and the answer limit is larger. Press RUN & BUILD to try again.");
+  throw new Error("The AI returned an empty answer twice"+reason+". Try a shorter description or press RUN & BUILD again.");
  }
  let result;
  try{result=JSON.parse(content);}catch(e){
