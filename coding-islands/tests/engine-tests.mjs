@@ -107,7 +107,7 @@ assert.equal(engine.removeUnrequestedWorld("island My Island\nanimal Dragon", "m
 assert.equal(engine.removeUnrequestedWorld("world Dragon World\nanimal Rex", "make a dragon world"), "world Dragon World\nanimal Rex");
 
 const promptStart = script.indexOf("const AI_SYSTEM=");
-const promptEnd = script.indexOf(";\\nasync function askLocalAI", promptStart);
+const promptEnd = script.indexOf(";\nasync function askLocalAI", promptStart);
 assert.ok(promptStart >= 0 && promptEnd > promptStart, "AI system prompt can be extracted");
 const aiSystem = new Function(script.slice(promptStart, promptEnd) + ";return AI_SYSTEM;")();
 assert.ok(aiSystem.includes("Do NOT require an island declaration"), "AI does not force islands");
