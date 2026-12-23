@@ -148,9 +148,10 @@ for (const action of ["fly", "jump", "swim", "hop", "run", "sing", "roar", "danc
   assert.ok(html.includes(".thing.perform-" + action), "character interaction exists for " + action);
 }
 assert.ok(html.includes(".thing:focus-visible,.sprite:focus-visible,.shape3d:focus-visible"), "keyboard focus is visible");
+assert.ok(script.includes('role="'+((action||act)?"button":"group")'), "interactive objects announce button semantics");
 assert.ok(html.includes("width:76px;height:76px"), "3D shape containers scale with size");
 assert.ok(script.includes('size==="huge"?1.6'), "3D shapes support huge size");
 assert.ok(script.includes("themeGround[groundTheme]"), "scene themes tint the playable ground");
 assert.ok(script.includes("sceneTheme.includes(key)"), "named worlds infer their ground theme");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 75} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 76} checks.`);
