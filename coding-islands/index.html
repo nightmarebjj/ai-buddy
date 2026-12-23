@@ -222,7 +222,8 @@ function normaliseForInstantRun(source){
  const typeFor=name=>{
   const n=name.toLowerCase();
   if(/\b(island|world|scene)$/i.test(n))return "island";
-  if(/\b(mat|jiu.?jitsu)\b/.test(n))return "object";
+  if(/\bmat\b/.test(n))return "object";
+  if(/\bjiu.?jitsu\b/.test(n)&&! /\b( dojo|gym|academy|school|club|center|centre)\b/.test(n))return "object";
   if(/\b(dragon|dinosaur|dino|tiger|lion|bear|bunny|rabbit|cat|dog|fox|wolf|dolphin|turtle|shark|whale|elephant|monkey|bird|fish|frog|penguin|panda|horse|unicorn|monster|alien|butterfly|owl|eagle|chicken|duck|sheep|pig|cow|goat|deer|koala|kangaroo|hedgehog|bat|swan|peacock|parrot|flamingo|seal|jellyfish|lobster|shrimp|octopus|crab|snail|snake|zebra|giraffe|bee)\b/.test(n))return "animal";
   if(/\b(person|girl|boy|man|woman|character|princess|knight|ninja|pirate|astronaut|wizard|fairy|mermaid|superhero|robot)\b/.test(n))return "character";
   if(/\b(cube|sphere|cylinder|cone|pyramid|torus|diamond|prism|capsule|ring)\b/.test(n))return "3d";
@@ -274,7 +275,7 @@ function normaliseForInstantRun(source){
    abilities.forEach(action=>out.push(" can "+action));
    made=true;return;
   }
-  if(type==="object"&&/\b(mat|jiu.?jitsu)\b/i.test(value)){
+  if(type==="object"&&/\bmat\b/i.test(value)){
    out.unshift("island "+titleWords(value));current="island";
    if(color)out.push(" color "+color);
    if(size)out.push(" size "+size);
@@ -385,7 +386,7 @@ function looksLikeNativeCode(source){
   return false;
  });
 }
-function cacheKey(source){return 'coding-islands-ai:v38:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function cacheKey(source){return 'coding-islands-ai:v39:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
 async function runInstantly(){
  const source=box.value;
  if(!source.trim()){status.className='status bad';status.textContent='Write an idea first, then press RUN!';box.focus();return;}
