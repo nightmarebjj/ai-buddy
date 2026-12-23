@@ -53,7 +53,7 @@ def refresh_index_from_github():
             temporary_file = INDEX_FILE.with_name(INDEX_FILE.name + ".tmp")
             temporary_file.write_bytes(data)
             temporary_file.replace(INDEX_FILE)
-        except (HTTPError, URLError, TimeoutError, OSError, ValueError):
+        except Exception:
             # Keep serving the last known-good local copy when offline or GitHub is unavailable.
             return
 
