@@ -33,7 +33,6 @@ PYTHON="$(command -v python3)"
 cat > "$APP_FILE" <<EOF
 [Unit]
 Description=Coding Islands local AI app
-After=default.target
 
 [Service]
 Type=simple
