@@ -70,6 +70,10 @@ const instantCases = [
   "make a tree called Oak",
   "make a dinosaur world",
   "make a blue mat that turns red when clicked",
+  "make a blue ball that changes color to red when I click it",
+  "make a blue ball that turns red when clicked",
+  "make a blue ball when I click it to change the color to red",
+  "make a blue ball that changes to green when I click it",
   "make a ball that changes to blue when I click it",
   "make a 3d island",
   "make a 3d world called Lava Land",
@@ -145,4 +149,4 @@ for (const action of ["fly", "jump", "swim", "hop", "run", "sing", "roar", "danc
 }
 assert.ok(html.includes(".thing:focus-visible,.sprite:focus-visible,.shape3d:focus-visible"), "keyboard focus is visible");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 67} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 71} checks.`);
