@@ -38,6 +38,9 @@ const parserCases = [
   ["empty", "", false],
   ["no words", "no words on island\nanimal Dragon", true],
   ["click action", "animal Tiger\n when clicked color red", true],
+  ["click change color to", "animal Dragon\n when clicked change color to blue", true],
+  ["click turn color", "animal Dragon\n when clicked turn red", true],
+  ["invalid click color", "animal Dragon\n when clicked change color to ultraviolet", false],
   ["multiple abilities", "animal Dragon\n can fly\n can jump", true],
   ["position", "animal Dragon\n position 25,60", true],
   ["scene theme", " theme forest\nanimal Dragon", true],
@@ -112,6 +115,7 @@ assert.equal(engine.normaliseForInstantRun("make 13 dogs"), null);
 assert.equal(engine.parse("animal Dragon\n position 25,60").items.at(-1).props.position, "25,60");
 assert.equal(engine.itemPositionStyle({ props: { position: "25,60" } }), "position:absolute;left:25%;top:60%;");
 assert.equal(engine.itemPositionStyle({ props: { position: "120,60" } }), "");
+assert.equal(engine.looksLikeNativeCode("animal Dragon\n when clicked change color to blue"), true);
 assert.equal(engine.removeUnrequestedWorld("island My Island\nanimal Dragon", "make a red dragon"), "animal Dragon");
 const themedCode = engine.removeUnrequestedWorld("world Forest\n theme forest\nanimal Dragon", "make a dragon in a forest");
 assert.equal(themedCode, " theme forest\nanimal Dragon");
@@ -141,4 +145,4 @@ for (const action of ["fly", "jump", "swim", "hop", "run", "sing", "roar", "danc
 }
 assert.ok(html.includes(".thing:focus-visible,.sprite:focus-visible,.shape3d:focus-visible"), "keyboard focus is visible");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 63} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 67} checks.`);
