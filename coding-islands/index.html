@@ -143,7 +143,7 @@ function normaliseForInstantRun(source){
   if(!value)return;
   let color=null,ability=null,size=null;
   const colorMatch=value.match(/\b(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\b/i);
-  if(colorMatch){color=colorMatch[1].toLowerCase();value=value.replace(colorMatch[0]," ").replace(/\s+/g," ").trim();}
+  if(colorMatch){color=colorMatch[1].toLowerCase();value=value.replace(colorMatch[0]," ").replace(/\bcolou?r\b/ig," ").replace(/\s+/g," ").trim();}
   const sizeMatch=value.match(/\b(giant|huge|enormous|big|large|tiny|little|small)\b/i);
   if(sizeMatch){const word=sizeMatch[1].toLowerCase();size=/giant|huge|enormous/.test(word)?"huge":/tiny|little|small/.test(word)?"small":"big";value=value.replace(sizeMatch[0]," ").replace(/\s+/g," ").trim();}
   for(const [word,action] of Object.entries(abilityMap)){
