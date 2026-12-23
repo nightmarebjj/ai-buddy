@@ -104,7 +104,7 @@ function shapeMarkup(item,noWords=false){
  const color=palette[(item.props.color||"blue").toLowerCase()]||"#78b9ed",kind=shapeKind(item.name),action=clickColor(item.props.when),acts=abilityList(item),act=acts[0]||"";
  return '<div class="shape3d '+kind+'" tabindex="0" role="group" aria-label="Move '+esc(item.name)+(acts.length?'; click to '+acts.join(", "):action?'; click to change color':'')+'"'+(action?' data-click-color="'+action+'"':'')+(act?' data-ability="'+act+'" data-abilities="'+acts.join(",")+'"':'')+(noWords?'':' title="'+esc(item.name)+(acts.length?' — click to '+acts.join(", "):action?' — click to change color':'')+'"')+' style="--shape-color:'+color+';'+itemPositionStyle(item)+'"><div class="solid"></div></div>';
 }
-function itemPositionStyle(item){const parts=String(item.props.position||"").split(",").map(Number);return parts.length===2&&parts.every(value=>Number.isFinite(value)&&value>=0&&value<=100)?"position:absolute;left:"+parts[0]+"%;top:"+parts[1]+"%;translate:-50% -50%;":"";}
+function itemPositionStyle(item){const parts=String(item.props.position||"").split(",").map(Number);return parts.length===2&&parts.every(value=>Number.isFinite(value)&&value>=0&&value<=100)?"position:absolute;left:"+parts[0]+"%;top:"+parts[1]+"%;":"";}
 function abilityList(item){
  const supported=["fly","jump","swim","hop","run","sing","roar","dance","climb","talk"],out=[];
  const values=Array.isArray(item.props.can)?item.props.can:(item.props.can?[item.props.can]:[]);
@@ -172,8 +172,8 @@ function render(source=box.value){
   const directions={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]},direction=directions[event.key];
   if(!direction)return;event.preventDefault();event.stopPropagation();
   const rect=el.getBoundingClientRect(),parent=ground.getBoundingClientRect(),step=event.shiftKey?24:12;
-  const left=el.style.position==="absolute"?parseFloat(el.style.left)||0:rect.left-parent.left;
-  const top=el.style.position==="absolute"?parseFloat(el.style.top)||0:rect.top-parent.top;
+  const left=rect.left-parent.left;
+  const top=rect.top-parent.top;
   el.style.position="absolute";el.style.left=Math.max(0,Math.min(ground.clientWidth-el.offsetWidth,left+direction[0]*step))+"px";
   el.style.top=Math.max(0,Math.min(ground.clientHeight-el.offsetHeight,top+direction[1]*step))+"px";el.style.zIndex="12";
  }));
