@@ -41,7 +41,8 @@ const parserCases = [
   ["multiple abilities", "animal Dragon\n can fly\n can jump", true],
   ["position", "animal Dragon\n position 25,60", true],
   ["bad position", "animal Dragon\n position 120,50", false],
-  ["position without coordinates", "animal Dragon\n position 50", false]
+  ["position without coordinates", "animal Dragon\n position 50", false],
+  ["more than 120 things", Array.from({ length: 121 }, (_, index) => "animal Dog" + index).join("\n"), false]
 ];
 
 for (const [name, source, expected] of parserCases) {
@@ -105,4 +106,4 @@ assert.equal(engine.itemPositionStyle({ props: { position: "120,60" } }), "");
 assert.equal(engine.removeUnrequestedWorld("island My Island\nanimal Dragon", "make a red dragon"), "animal Dragon");
 assert.equal(engine.removeUnrequestedWorld("world Dragon World\nanimal Rex", "make a dragon world"), "world Dragon World\nanimal Rex");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 17} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 18} checks.`);
