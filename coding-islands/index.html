@@ -121,7 +121,6 @@ function normaliseForInstantRun(source){
  if(/^island\s+.+$/i.test(rows[0]))return null;
  const out=["island My Island"];
  let current="island",made=false;
- const colors=INSTANT_COLORS;
  const abilityMap={fly:"fly",flying:"fly",flies:"fly",jump:"jump",jumping:"jump",swim:"swim",swimming:"swim",hop:"hop",hopping:"hop",run:"run",running:"run",sing:"sing",singing:"sing",roar:"roar",roaring:"roar",dance:"dance",dancing:"dance",climb:"climb",climbing:"climb",talk:"talk",talking:"talk"};
  const typeFor=name=>{
   const n=name.toLowerCase();
