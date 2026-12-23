@@ -64,6 +64,9 @@ const instantCases = [
   "make a jiujitsu gym",
   "make a jiujitsu academy",
   "make a jiujitsu club",
+  "make a bedroom",
+  "make a kitchen",
+  "make a living room",
   "make 8 trees",
   "make 8 trees and 4 flowers",
   "make a red dragon and a blue tiger",
@@ -164,4 +167,4 @@ assert.ok(script.includes('size==="huge"?1.6'), "3D shapes support huge size");
 assert.ok(script.includes("themeGround[groundTheme]"), "scene themes tint the playable ground");
 assert.ok(script.includes("sceneTheme.includes(key)"), "named worlds infer their ground theme");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 85} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 88} checks.`);
