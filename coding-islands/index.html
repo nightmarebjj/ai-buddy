@@ -90,41 +90,56 @@ function render(){
  status.className="status good";status.textContent="🎉 Your world is built! Change a line and see what happens.";return true;
 }
 const INSTANT_COLORS=["black","white","red","blue","green","purple","pink","yellow","orange","brown","gray","grey","turquoise","gold"];
-const INSTANT_PROPERTIES=new Set(["color","weather","trees","flowers","size","can"]);
 function titleWords(value){
- return value.split(/\\s+/).filter(Boolean).map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(" ");
+ return value.split(/\s+/).filter(Boolean).map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(" ");
 }
 function normaliseForInstantRun(source){
- let text=String(source||"").replace(/\\r/g,"").trim();
- text=text.replace(/^\`\`\`[a-zA-Z]*\\s*/,"").replace(/\\s*\`\`\`$/,"").trim();
+ let text=String(source||"").replace(/\r/g,"").trim();
  if(!text)return "";
- const rows=text.split("\\n").map(line=>line.trim()).filter(Boolean);
- const hasIsland=rows.some(line=>/^island\\s+.+$/i.test(line));
- const output=hasIsland?[]:["island My Island"];
+ const rows=text.split("\n").map(line=>line.trim()).filter(Boolean);
+ const output=[];
  let current="island";
- let seenIsland=hasIsland?false:true;
+ let seenIsland=false;
  const islandProps=[];
- for(let raw of rows){
-  let line=raw.replace(/^#+\\s*/,"").trim();
+ const addThing=(kind,name,color=null,ability=null)=>{
+  output.push(kind+" "+titleWords(name));
+  current="thing";
+  if(color)output.push(" color "+color);
+  if(ability)output.push(" can "+ability);
+ };
+ for(let line of rows){
+  line=line.replace(/^#+\s*/,"").trim();
   if(!line||line.startsWith("//"))continue;
-  if(/^island\\s+.+$/i.test(line)){
+  if(/^island\s+.+$/i.test(line)){
    output.push(line);current="island";seenIsland=true;continue;
   }
-  // Turn everyday requests such as "make a black jiujitsu mat" into a thing.
-  const command=line.match(/^(?:please\\s+)?(?:make|create|add|build|put)\\s+(?:me\\s+)?(?:a|an|the)?\\s*(.+)$/i);
+  const explicit=line.match(/^(character|animal|pet|object|tree|flower|building|vehicle|decoration)\s+(.+)$/i);
+  if(explicit){
+   output.push(explicit[1].toLowerCase()+" "+explicit[2].trim());
+   current="thing";continue;
+  }
+  const command=line.match(/^(?:please\s+)?(?:make|create|add|build|put)\s+(?:me\s+)?(?:a|an|the)?\s*(.+)$/i);
   if(command){
-   let description=command[1].replace(/\\b(?:on|to)\\s+(?:my|the)\\s+island\\b/ig,"").trim();
-   let color=INSTANT_COLORS.find(c=>new RegExp("\\\\b"+c+"\\\\b","i").test(description));
-   if(color)description=description.replace(new RegExp("\\\\b"+color+"\\\\b","i")," ").replace(/\\s+/g," ").trim();
-   description=description.replace(/^(?:a|an|the)\\s+/i,"").replace(/\\s+(?:please|for me)$/i,"").trim();
-   if(!description)description="New Creation";
-   output.push("object "+titleWords(description));
-   current="thing";
-   if(color)output.push(" color "+color);
+   let description=command[1].replace(/\b(?:on|to)\s+(?:my|the)\s+island\b/ig,"").trim();
+   const quantity=description.match(/^(\d+)\s+(trees|flowers)$/i);
+   if(quantity){
+    islandProps.push(" "+quantity[2].toLowerCase()+" "+Math.min(60,Number(quantity[1])));
+    continue;
+   }
+   const color=INSTANT_COLORS.find(c=>new RegExp("\\b"+c+"\\b","i").test(description));
+   if(color)description=description.replace(new RegExp("\\b"+color+"\\b","i")," ").replace(/\s+/g," ").trim();
+   let ability=null;
+   const abilityMap={flying:"fly",fly:"fly",hopping:"hop",jumping:"jump",swimming:"swim",running:"run",dancing:"dance",singing:"sing",glowing:"glow"};
+   for(const [word,action] of Object.entries(abilityMap)){
+    if(new RegExp("\\b"+word+"\\b","i").test(description)){
+     ability=action;description=description.replace(new RegExp("\\b"+word+"\\b","i")," ").replace(/\s+/g," ").trim();break;
+    }
+   }
+   description=description.replace(/^(?:a|an|the)\s+/i,"").replace(/\s+(?:please|for me)$/i,"").trim();
+   addThing("object",description||"New Creation",color,ability);
    continue;
   }
-  // Details may be indented or not. Normalize them to one space.
-  const detail=line.match(/^(color|weather|trees|flowers|size|can)\\s*(.*)$/i);
+  const detail=line.match(/^(color|weather|trees|flowers|size|can)\s*(.*)$/i);
   if(detail){
    const key=detail[1].toLowerCase(),value=(detail[2]||"yes").trim();
    if(current==="island"||key==="weather"||key==="trees"||key==="flowers"){
@@ -134,41 +149,32 @@ function normaliseForInstantRun(source){
    }
    continue;
   }
-  // Explicit typed declaration already understood by the Coding Islands parser.
-  const typed=line.match(/^(island|character|animal|pet|object|tree|flower|building|vehicle|decoration)\\s+(.+)$/i);
-  if(typed){
-   output.push(typed[1].toLowerCase()+" "+typed[2].trim());
-   current=typed[1].toLowerCase()==="island"?"island":"thing";
-   if(current==="island")seenIsland=true;
-   continue;
-  }
-  // Natural custom names like "jiujitsu mat" are valid. One-word names become objects.
-  if(/^[a-z][\\w-]*(?:\\s+[\\w-]+)+$/i.test(line)){
-   output.push(line);current="thing";continue;
-  }
-  if(/^[a-z][\\w-]*$/i.test(line)){
-   output.push("object "+titleWords(line));current="thing";continue;
-  }
-  // A trailing "and color black" is common when ideas are typed on one line.
-  const joined=line.match(/^(.+?)\\s+and\\s+(color|size|can)\\s+(.+)$/i);
-  if(joined){
-   const name=joined[1].trim();
-   output.push(/^[a-z][\\w-]*(?:\\s+[\\w-]+)+$/i.test(name)?name:"object "+titleWords(name));
-   output.push(" "+joined[2].toLowerCase()+" "+joined[3].trim());
+  const trailingDetail=line.match(/^(.+?)\s+(color|size|can)\s+(.+)$/i);
+  if(trailingDetail){
+   const name=trailingDetail[1].trim();
+   if(/^[a-z][\w-]*(?:\s+[\w-]+)+$/i.test(name))output.push(name);
+   else output.push("object "+titleWords(name));
+   output.push(" "+trailingDetail[2].toLowerCase()+" "+trailingDetail[3].trim());
    current="thing";continue;
   }
-  // Preserve other lines. The regular parser will show a friendly line-level error.
-  output.push(line);current="thing";
+  const leadingColor=line.match(/^(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\s+(.+)$/i);
+  if(leadingColor){
+   addThing("object",leadingColor[2],leadingColor[1].toLowerCase());
+   continue;
+  }
+  if(/^[a-z][\w-]*(?:\s+[\w-]+)+$/i.test(line)){
+   output.push(line);current="thing";continue;
+  }
+  if(/^[a-z][\w-]*$/i.test(line)){
+   addThing("object",line);continue;
+  }
+  output.push(line);
+  current="thing";
  }
- if(!seenIsland){
-  // No explicit island was supplied: place the user's creations on a default island.
-  output.unshift("island My Island");
- }
- const headerIndex=output.findIndex(line=>/^island\\s+.+$/i.test(line));
- if(headerIndex>=0&&islandProps.length){
-  output.splice(headerIndex+1,0,...islandProps);
- }
- return output.join("\\n");
+ if(!seenIsland)output.unshift("island My Island");
+ const headerIndex=output.findIndex(line=>/^island\s+.+$/i.test(line));
+ if(headerIndex>=0&&islandProps.length)output.splice(headerIndex+1,0,...islandProps);
+ return output.join("\n");
 }
 function runInstantly(){
  const cleaned=normaliseForInstantRun(box.value);
