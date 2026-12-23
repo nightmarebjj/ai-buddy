@@ -250,7 +250,7 @@ function normaliseForInstantRun(source){
   const sizeMatch=value.match(/\b(giant|huge|enormous|big|large|tiny|little|small)\b/i);
   if(sizeMatch){const word=sizeMatch[1].toLowerCase();size=/giant|huge|enormous/.test(word)?"huge":/tiny|little|small/.test(word)?"small":"big";value=value.replace(sizeMatch[0]," ").replace(/\s+/g," ").trim();}
   const namedAfterStyle=value.match(/^(character|person|girl|boy|man|woman|child|kid|animal|pet|object|tree|flower|building|vehicle|decoration|car|truck|bus|train|plane|airplane|boat|ship|rocket|helicopter|bicycle|bike|submarine|tractor|motorcycle|house|home|castle|school|academy|club|center|centre|hospital|tower|lighthouse|dojo|gym|arena|stadium|library|restaurant|store|shop|bridge|road|street|path|fence|wall|gate|pool|garden|park|playground|room|bedroom|kitchen|bathroom|garage|office|dragon|dinosaur|dino|tiger|lion|bear|bunny|rabbit|cat|dog|fox|wolf|mouse|goose|sheep|deer|dolphin|turtle|shark|whale|elephant|monkey|bird|fish|frog|penguin|panda|horse|unicorn|monster|alien|butterfly|robot|ball|block|box|book|chair|table|bed|lamp|rock|stone|star|cloud|planet|moon|heart|gem|coin|bench|door|window)\s+(?:named|called)\s+(.+)$/i);
-  if(namedAfterStyle){const label=namedAfterStyle[1].toLowerCase();forcedType=forcedType||(["character","person","girl","boy","man","woman"].includes(label)?"character":label==="animal"?"animal":label==="pet"?"pet":typeFor(label));value=namedAfterStyle[2].trim();}
+  if(namedAfterStyle){const label=namedAfterStyle[1].toLowerCase();visualType=label;forcedType=forcedType||(["character","person","girl","boy","man","woman","child","kid"].includes(label)?"character":label==="animal"?"animal":label==="pet"?"pet":typeFor(label));value=namedAfterStyle[2].trim();}
   const namedScene=value.match(/^(island|world|scene)\s+(?:called|named)\s+(.+)$/i);
   if(namedScene){const sceneType=namedScene[1].toLowerCase();out.unshift(sceneType+" "+titleWords(namedScene[2]));current="island";if(color)out.push(" color "+color);if(size)out.push(" size "+size);abilities.forEach(action=>out.push(" can "+action));made=true;return;}
   for(const [word,action] of Object.entries(abilityMap)){
@@ -389,7 +389,7 @@ function looksLikeNativeCode(source){
   return false;
  });
 }
-function cacheKey(source){return 'coding-islands-ai:v51:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function cacheKey(source){return 'coding-islands-ai:v52:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
 async function runInstantly(){
  const source=box.value;
  if(!source.trim()){status.className='status bad';status.textContent='Write an idea first, then press RUN!';box.focus();return;}
