@@ -138,12 +138,12 @@ function render(source=box.value){
    card.classList.remove("perform-"+move);void card.offsetWidth;card.classList.add("perform-"+move);
    window.setTimeout(()=>card.classList.remove("perform-"+move),1300);
   });
-  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();card.click();}});
+  if(!card.dataset.clickColor)card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();card.click();}});
  });
  ground.querySelectorAll(".thing[data-click-color]").forEach(card=>{
   const change=()=>{if(card.dataset.dragged==="yes"){delete card.dataset.dragged;return;}const target=card.dataset.clickColor,shade=shades[target]||palette[target];if(shade){card.style.background=shade;card.style.color=["black","blue","purple","brown"].includes(target)?"white":"#18384a";}};
   card.addEventListener("click",event=>{event.stopPropagation();change();});
-  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();change();}});
+  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();card.click();}});
  });
  ground.querySelectorAll(".thing,.sprite,.shape3d").forEach(el=>{
   let drag=null;
