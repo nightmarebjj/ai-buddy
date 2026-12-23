@@ -95,7 +95,7 @@ function icon(item){
   return "🐾";
  }
  for(const key of Object.keys(emojis))if(name.includes(key))return emojis[key];
- if(item.type==="building")return "🏡";if(item.type==="vehicle")return "🚀";if(item.type==="decoration")return "✨";if(item.type==="object")return "📦";return "";
+ if(item.type==="building")return "🏠";if(item.type==="vehicle")return "🚗";if(item.type==="decoration")return "✨";if(item.type==="object")return "📦";return "";
 }
 function shapeKind(name){const n=name.toLowerCase();for(const k of ['sphere','cube','cylinder','cone','pyramid','torus','diamond','prism','capsule','ring'])if(n.includes(k))return k;return 'cube';}
 function shapeMarkup(item){const color=palette[(item.props.color||'blue').toLowerCase()]||'#78b9ed',kind=shapeKind(item.name);return '<div class="shape3d '+kind+'" title="'+esc(item.name)+'" style="--shape-color:'+color+'"><div class="solid"></div></div>';}
