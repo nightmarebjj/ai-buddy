@@ -103,7 +103,7 @@ function icon(item){
 }
 function shapeKind(name){const n=name.toLowerCase();for(const k of ['sphere','cube','cylinder','cone','pyramid','torus','diamond','prism','capsule','ring'])if(n.includes(k))return k;return 'cube';}
 function shapeMarkup(item,noWords=false){
- const color=palette[(item.props.color||"blue").toLowerCase()]||"#78b9ed",kind=shapeKind(item.name),action=clickColor(item.props.when),acts=abilityList(item),act=acts[0]||"",size=(item.props.size||"").toLowerCase(),scale=size==="small"?.7:size==="big"?1.25:size==="huge"?1.6:1;
+ const color=palette[(item.props.color||"blue").toLowerCase()]||"#78b9ed",kind=shapeKind(item.props.icon||item.name),action=clickColor(item.props.when),acts=abilityList(item),act=acts[0]||"",size=(item.props.size||"").toLowerCase(),scale=size==="small"?.7:size==="big"?1.25:size==="huge"?1.6:1;
  return '<div class="shape3d '+kind+'" tabindex="0" role="'+((action||act)?"button":"group")+'" aria-label="Move '+esc(item.name)+(acts.length?'; click to '+acts.join(", "):action?'; click to change color':'')+'"'+(action?' data-click-color="'+action+'"':'')+(act?' data-ability="'+act+'" data-abilities="'+acts.join(",")+'"':'')+(noWords?'':' title="'+esc(item.name)+(acts.length?' — click to '+acts.join(", "):action?' — click to change color':'')+'"')+' style="--shape-color:'+color+';--shape-scale:'+scale+';width:'+(76*scale)+'px;height:'+(76*scale)+'px;'+itemPositionStyle(item)+'"><div class="solid"></div></div>';
 }
 function itemPositionStyle(item){const parts=String(item.props.position||"").split(",").map(Number);return parts.length===2&&parts.every(value=>Number.isFinite(value)&&value>=0&&value<=100)?"position:absolute;left:"+parts[0]+"%;top:"+parts[1]+"%;":"";}
@@ -242,6 +242,8 @@ function normaliseForInstantRun(source){
   const pluralPattern=new RegExp("\\b("+Object.keys(plurals).sort((a,b)=>b.length-a.length).join("|")+")\\b","ig");
   value=value.replace(pluralPattern,plural=>plurals[plural.toLowerCase()]||plural);
   let visualType=null;
+  const named3d=value.match(/^(?:3d\s+)?(cube|sphere|cylinder|cone|pyramid|torus|ring|diamond|prism|capsule)\s+(?:named|called)\s+(.+)$/i);
+  if(named3d){visualType=named3d[1].toLowerCase();forcedType=forcedType||"3d";value=named3d[2].trim();}
   const named=value.match(/^(character|person|girl|boy|man|woman|child|kid|animal|pet|object|tree|flower|building|vehicle|decoration|car|truck|bus|train|plane|airplane|boat|ship|rocket|helicopter|bicycle|bike|submarine|tractor|motorcycle|house|home|castle|school|hospital|tower|lighthouse|dojo|gym|arena|stadium|library|restaurant|store|shop|bridge|dragon|dinosaur|dino|tiger|lion|bear|bunny|rabbit|cat|dog|fox|wolf|dolphin|turtle|shark|whale|elephant|monkey|bird|fish|frog|penguin|panda|horse|unicorn|monster|alien|butterfly|robot|ball|block|box|book|chair|table|bed|lamp|rock|stone|star|cloud|planet|moon|heart|gem|coin|bench|door|window|road|street|path|fence|wall|gate|pool|garden|park|playground|room|bedroom|kitchen|bathroom|garage|office|bike|bicycle|motorcycle|submarine|helicopter|tractor)\s+(?:named|called)\s+(.+)$/i);
   if(named){const label=named[1].toLowerCase();visualType=label;forcedType=forcedType||(["character","person","girl","boy","man","woman","child","kid"].includes(label)?"character":label==="animal"?"animal":label==="pet"?"pet":typeFor(label));value=named[2].trim();}
   if(!value)return;
@@ -250,7 +252,8 @@ function normaliseForInstantRun(source){
   if(colorMatch){color=colorMatch[1].toLowerCase();value=value.replace(colorMatch[0]," ").replace(/\bcolou?r\b/ig," ").replace(/\s+/g," ").trim();}
   const sizeMatch=value.match(/\b(giant|huge|enormous|big|large|tiny|little|small)\b/i);
   if(sizeMatch){const word=sizeMatch[1].toLowerCase();size=/giant|huge|enormous/.test(word)?"huge":/tiny|little|small/.test(word)?"small":"big";value=value.replace(sizeMatch[0]," ").replace(/\s+/g," ").trim();}
-  const namedAfterStyle=value.match(/^(character|person|girl|boy|man|woman|child|kid|animal|pet|object|tree|flower|building|vehicle|decoration|car|truck|bus|train|plane|airplane|boat|ship|rocket|helicopter|bicycle|bike|submarine|tractor|motorcycle|house|home|castle|school|academy|club|center|centre|hospital|tower|lighthouse|dojo|gym|arena|stadium|library|restaurant|store|shop|bridge|road|street|path|fence|wall|gate|pool|garden|park|playground|room|bedroom|kitchen|bathroom|garage|office|dragon|dinosaur|dino|tiger|lion|bear|bunny|rabbit|cat|dog|fox|wolf|mouse|goose|sheep|deer|dolphin|turtle|shark|whale|elephant|monkey|bird|fish|frog|penguin|panda|horse|unicorn|monster|alien|butterfly|robot|ball|block|box|book|chair|table|bed|lamp|rock|stone|star|cloud|planet|moon|heart|gem|coin|bench|door|window)\s+(?:named|called)\s+(.+)$/i);
+  value=value.replace(/^3d\s+(?=(?:cube|sphere|cylinder|cone|pyramid|torus|ring|diamond|prism|capsule)\s+(?:named|called)\s+)/i,"");
+  const namedAfterStyle=value.match(/^(character|person|girl|boy|man|woman|child|kid|animal|pet|object|tree|flower|building|vehicle|decoration|car|truck|bus|train|plane|airplane|boat|ship|rocket|helicopter|bicycle|bike|submarine|tractor|motorcycle|house|home|castle|school|academy|club|center|centre|hospital|tower|lighthouse|dojo|gym|arena|stadium|library|restaurant|store|shop|bridge|road|street|path|fence|wall|gate|pool|garden|park|playground|room|bedroom|kitchen|bathroom|garage|office|dragon|dinosaur|dino|tiger|lion|bear|bunny|rabbit|cat|dog|fox|wolf|mouse|goose|sheep|deer|dolphin|turtle|shark|whale|elephant|monkey|bird|fish|frog|penguin|panda|horse|unicorn|monster|alien|butterfly|robot|ball|block|box|book|chair|table|bed|lamp|rock|stone|star|cloud|planet|moon|heart|gem|coin|bench|door|window|cube|sphere|cylinder|cone|pyramid|torus|ring|diamond|prism|capsule)\s+(?:named|called)\s+(.+)$/i);
   if(namedAfterStyle){const label=namedAfterStyle[1].toLowerCase();visualType=label;forcedType=forcedType||(["character","person","girl","boy","man","woman","child","kid"].includes(label)?"character":label==="animal"?"animal":label==="pet"?"pet":typeFor(label));value=namedAfterStyle[2].trim();}
   const namedScene=value.match(/^(island|world|scene)\s+(?:called|named)\s+(.+)$/i);
   if(namedScene){const sceneType=namedScene[1].toLowerCase();out.unshift(sceneType+" "+titleWords(namedScene[2]));current="island";if(color)out.push(" color "+color);if(size)out.push(" size "+size);abilities.forEach(action=>out.push(" can "+action));made=true;return;}
@@ -390,7 +393,7 @@ function looksLikeNativeCode(source){
   return false;
  });
 }
-function cacheKey(source){return 'coding-islands-ai:v52:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function cacheKey(source){return 'coding-islands-ai:v53:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
 async function runInstantly(){
  const source=box.value;
  if(!source.trim()){status.className='status bad';status.textContent='Write an idea first, then press RUN!';box.focus();return;}
