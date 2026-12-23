@@ -47,6 +47,7 @@ const parserCases = [
   ["position", "animal Dragon\n position 25,60", true],
   ["scene theme", " theme forest\nanimal Dragon", true],
   ["icon detail", "animal Rex\n icon dragon", true],
+  ["invalid icon", "animal Rex\n icon dragon face", false],
   ["theme-only scene", " theme space", true],
   ["invalid theme", " theme underwater-cave\nanimal Dragon", false],
   ["bad position", "animal Dragon\n position 120,50", false],
@@ -207,4 +208,4 @@ assert.ok(script.includes("themeGround[groundTheme]"), "scene themes tint the pl
 assert.ok(script.includes('weather==="night"?"space":weather==="snow"?"winter"'), "night and snow weather also tint the playable ground");
 assert.ok(script.includes("sceneTheme.includes(key)"), "named worlds infer their ground theme");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 119} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 120} checks.`);
