@@ -251,7 +251,7 @@ function normaliseForInstantRun(source){
    const inlineClick=desc.match(/\b(?:when\s+)?(?:i\s+|you\s+|w\s+)?(?:click|tap|press|clicked)\b.*?\b(?:color|clolor|colour)\s+(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\s*$/i);
    if(inlineClick)desc=desc.slice(0,inlineClick.index).replace(/[,;:]\s*$/,"").replace(/\b(that|which|and)\s*$/i,"").trim();
    else if(/\b(?:when|on)\s+(?:i\s+|you\s+|w\s+)?(?:click|tap|press|clicked)\b/i.test(desc))return null;
-   if(/\bwith\b|\b(?:next to|beside|around|inside|behind|in front of|underwater|jungle|forest|desert|snowy|space)\b/i.test(desc))return null;
+   if(/\bwith\b|\b(?:in|on|under|over|on top of|next to|beside|around|inside|behind|in front of|underwater|jungle|forest|desert|snowy|space|rainbow)\b/i.test(desc))return null;
    const pieces=desc.split(/\s+and\s+(?=(?:a|an|the)\s+)/i);
    if(pieces.length>1){pieces.forEach(piece=>add(piece));if(inlineClick)out.push(" when clicked color "+inlineClick[1].toLowerCase());continue;}
    add(desc);if(inlineClick)out.push(" when clicked color "+inlineClick[1].toLowerCase());continue;
