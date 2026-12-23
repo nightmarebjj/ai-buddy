@@ -143,7 +143,7 @@ class Handler(BaseHTTPRequestHandler):
             # also supports older Ollama builds that ignore the top-level flag.
             parsed["think"] = False
             parsed.setdefault("options", {})["num_predict"] = max(
-                2400, int(parsed.get("options", {}).get("num_predict", 0) or 0)
+                1000, int(parsed.get("options", {}).get("num_predict", 0) or 0)
             )
             messages = parsed.get("messages", [])
             if messages and messages[-1].get("role") == "user":
