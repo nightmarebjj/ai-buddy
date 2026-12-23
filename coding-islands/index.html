@@ -199,7 +199,7 @@ function normaliseForInstantRun(source){
   return "object";
  };
  const add=(name,forcedType)=>{
-  let value=name.replace(/\s+/g," ").replace(/^(?:a|an|the)\s+/i,"").trim();
+  let value=name.replace(/\s+/g," ").replace(/^(?:a|an|the)\s+/i,"").replace(/[.,!?;:]+$/,"").trim();
   const named=value.match(/^(character|person|animal|pet|object|tree|flower|building|vehicle|decoration)\s+(?:named|called)\s+(.+)$/i);
   if(named){forcedType=forcedType||(named[1].toLowerCase()==="person"?"character":named[1].toLowerCase());value=named[2].trim();}
   if(!value)return;
@@ -241,7 +241,7 @@ function normaliseForInstantRun(source){
   if(command){
    let desc=command[1].replace(/\b(?:on|to)\s+(?:my|the)\s+island\b/ig,"").replace(/\bthat can\b/i," ").replace(/\bcan\b/i," ").replace(/\s+/g," ").trim();
    const inlineClick=desc.match(/\b(?:when\s+)?(?:i\s+|you\s+|w\s+)?(?:click|tap|press|clicked)\b.*?\b(?:color|clolor|colour)\s+(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\s*$/i);
-   if(inlineClick)desc=desc.slice(0,inlineClick.index).replace(/\b(that|which|and)\s*$/i,"").trim();
+   if(inlineClick)desc=desc.slice(0,inlineClick.index).replace(/[,;:]\s*$/,"").replace(/\b(that|which|and)\s*$/i,"").trim();
    else if(/\b(?:when|on)\s+(?:i\s+|you\s+|w\s+)?(?:click|tap|press|clicked)\b/i.test(desc))return null;
    const pieces=desc.split(/\s+and\s+(?=(?:a|an|the)\s+)/i);
    if(pieces.length>1){pieces.forEach(piece=>add(piece));if(inlineClick)out.push(" when clicked color "+inlineClick[1].toLowerCase());continue;}
