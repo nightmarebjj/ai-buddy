@@ -141,7 +141,7 @@ assert.ok(aiSystem.includes("Do NOT require an island declaration"), "AI does no
 assert.ok(aiSystem.includes("left=20,50; center=50,50; right=80,50"), "AI understands spatial positions");
 assert.ok(aiSystem.includes("put theme <theme> first"), "AI can choose a backdrop without creating a world");
 assert.ok(aiSystem.includes("no more than 120 individual things"), "AI knows the object limit");
-assert.ok(script.includes("island.name,p.theme"), "scene themes reach the backdrop renderer");
+assert.ok(script.includes("p.theme||island.name"), "explicit scene themes override names in the backdrop renderer");
 assert.ok(script.includes("num_predict:1000"), "AI output budget is capped for speed");
 assert.ok(script.includes("Open local app for AI"), "public site explains where local AI is available");
 assert.ok(!script.includes('(e.ctrlKey||e.metaKey)&&e.key==="Enter"'), "building requires the RUN & BUILD button");
