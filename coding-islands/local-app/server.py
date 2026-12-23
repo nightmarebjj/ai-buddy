@@ -11,6 +11,8 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 import json
 import os
+import threading
+import time
 
 HOST = "127.0.0.1"
 PORT = 8765
@@ -18,6 +20,37 @@ OLLAMA_BASE = "http://127.0.0.1:11434"
 APP_DIR = Path(__file__).resolve().parent
 INDEX_FILE = APP_DIR / "index.html"
 MAX_BODY = 24_000
+INDEX_UPDATE_URL = "https://raw.githubusercontent.com/nightmarebjj/ai-buddy/main/coding-islands/index.html"
+_INDEX_UPDATE_LOCK = threading.Lock()
+_LAST_INDEX_UPDATE_CHECK = 0.0
+
+
+def refresh_index_from_github():
+    """Refresh the local UI from the trusted repo, keeping the cached copy offline-safe."""
+    global _LAST_INDEX_UPDATE_CHECK
+    now = time.monotonic()
+    if now - _LAST_INDEX_UPDATE_CHECK < 60:
+        return
+    with _INDEX_UPDATE_LOCK:
+        now = time.monotonic()
+        if now - _LAST_INDEX_UPDATE_CHECK < 60:
+            return
+        _LAST_INDEX_UPDATE_CHECK = now
+        try:
+            request = Request(
+                INDEX_UPDATE_URL,
+                headers={"User-Agent": "Coding-Islands-Local"}
+            )
+            with urlopen(request, timeout=3) as response:
+                data = response.read(2_000_001)
+            if len(data) > 2_000_000 or not data.lstrip().lower().startswith(b"<!doctype html"):
+                return
+            temporary_file = INDEX_FILE.with_name(INDEX_FILE.name + ".tmp")
+            temporary_file.write_bytes(data)
+            temporary_file.replace(INDEX_FILE)
+        except (HTTPError, URLError, TimeoutError, OSError, ValueError):
+            # Keep serving the last known-good local copy when offline or GitHub is unavailable.
+            return
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -39,6 +72,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path in ("/", "/index.html"):
+            refresh_index_from_github()
             try:
                 data = INDEX_FILE.read_bytes()
             except OSError:
@@ -138,6 +172,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    refresh_index_from_github()
     if not INDEX_FILE.is_file():
         raise SystemExit("Missing index.html. Run the Coding Islands installer again.")
     server = ThreadingHTTPServer((HOST, PORT), Handler)
