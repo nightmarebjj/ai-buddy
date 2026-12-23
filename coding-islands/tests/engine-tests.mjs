@@ -110,8 +110,8 @@ assert.equal(engine.parse("animal Dragon\n position 25,60").items.at(-1).props.p
 assert.equal(engine.itemPositionStyle({ props: { position: "25,60" } }), "position:absolute;left:25%;top:60%;");
 assert.equal(engine.itemPositionStyle({ props: { position: "120,60" } }), "");
 assert.equal(engine.removeUnrequestedWorld("island My Island\nanimal Dragon", "make a red dragon"), "animal Dragon");
-const themedCode = engine.removeUnrequestedWorld("world Forest\\n theme forest\\nanimal Dragon", "make a dragon in a forest");
-assert.equal(themedCode, " theme forest\\nanimal Dragon");
+const themedCode = engine.removeUnrequestedWorld("world Forest\n theme forest\nanimal Dragon", "make a dragon in a forest");
+assert.equal(themedCode, " theme forest\nanimal Dragon");
 assert.equal(engine.parse(themedCode).island.props.theme, "forest");
 assert.equal(engine.removeUnrequestedWorld("world Dragon World\nanimal Rex", "make a dragon world"), "world Dragon World\nanimal Rex");
 assert.equal(engine.removeUnrequestedWorld("island My Island\nbuilding Dojo", "make a jiujitsu dojo"), "building Dojo");
