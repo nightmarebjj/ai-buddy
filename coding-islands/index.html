@@ -62,11 +62,11 @@ function parse(source){
    if(["trees","flowers"].includes(key)&&(!/^\d+$/.test(value)||Number(value)>60)){problems.push({line:n,message:"Choose a number from 0 to 60."});return;}
    if(key==="can"){const existing=Array.isArray(current.props.can)?current.props.can:(current.props.can?[current.props.can]:[]);if(!existing.includes(value))current.props.can=[...existing,value];}else current.props[key]=value;return;
   }
-  let m=t.match(/^3d\s+island\s+(.+)$/i);let type,name,is3d=false;
-  if(m){type="island";name=m[1].trim();is3d=true;}
+  let m=t.match(/^3d\s+(island|world|scene)\s+(.+)$/i);let type,name,is3d=false,sceneKind=null;
+  if(m){sceneKind=m[1].toLowerCase();type="island";name=m[2].trim();is3d=true;}
   else{
    m=t.match(/^(island|world|scene|character|animal|pet|object|tree|flower|building|vehicle|decoration|3d)\s+(.+)$/i);
-   if(m){type=m[1].toLowerCase();name=m[2].trim();}
+   if(m){type=m[1].toLowerCase();name=m[2].trim();if(["island","world","scene"].includes(type))sceneKind=type;}
    else if(/^[a-z][\w-]*(?:\s+[\w-]+)*$/i.test(t)){type="object";name=t;}
    else{problems.push({line:n,message:"Tell me what to create, like dragon, jiujitsu mat, or a whole world."});current=null;return;}
   }
@@ -75,7 +75,7 @@ function parse(source){
    if(explicitIsland){problems.push({line:n,message:"One world per build. Put all characters and objects in the same world."});current=null;return;}
    explicitIsland=true;
   }
-  current={type,name,props:{},line:n};if(is3d)current.props.is3d="yes";if(type==="island"&&Object.keys(implicitScene.props).length){current.props={...implicitScene.props,...current.props};implicitScene.props={};}items.push(current);if(type==="island")island=current;
+  current={type,name,props:{},line:n};if(is3d)current.props.is3d="yes";if(sceneKind)current.props.sceneKind=sceneKind;if(type==="island"&&Object.keys(implicitScene.props).length){current.props={...implicitScene.props,...current.props};implicitScene.props={};}items.push(current);if(type==="island")island=current;
  });
  if(!hasContent){problems.push({line:1,message:"Describe anything you want to create, then press RUN & BUILD."});return {items,problems,island:null};}
  if(!island){
