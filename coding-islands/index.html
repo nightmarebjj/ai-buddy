@@ -128,7 +128,7 @@ function normaliseForInstantRun(source){
   if(/^island\s+.+$/i.test(line)){
    output.push(line);current="island";seenIsland=true;continue;
   }
-  const explicit=line.match(/^(character|animal|pet|object|tree|flower|building|vehicle|decoration)\s+(.+)$/i);
+  const explicit=line.match(/^(character|animal|pet|object|tree|flower|building|vehicle|decoration|3d)\s+(.+)$/i);
   if(explicit){
    output.push(explicit[1].toLowerCase()+" "+explicit[2].trim());
    current="thing";continue;
