@@ -277,7 +277,7 @@ function normaliseForInstantRun(source){
   let command=line.match(/^(?:please\s+)?(?:make|create|add|build|put|i want|give me)\s+(.+)$/i);
   if(command){
    let desc=command[1].replace(/\b(?:on|to)\s+(?:my|the)\s+island\b/ig,"").replace(/\bthat can\b/i," ").replace(/\bcan\b/i," ").replace(/\s+/g," ").trim();
-   const inlineClick=desc.match(/\b(?:when\s+)?(?:i\s+|you\s+|w\s+)?(?:click|tap|press|clicked)\b.*?\b(?:color|clolor|colour)\s+(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\s*$/i);
+   let inlineClick=desc.match(/\b(?:when\s+)?(?:i\s+|you\s+|w\s+)?(?:click|tap|press|clicked)\b.*?\b(?:color|clolor|colour)\s+(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\s*$/i);\n   if(!inlineClick)inlineClick=desc.match(/\b(?:turns?|changes?\s+to)\s+(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\s+when\s+(?:i\s+|you\s+|w\s+)?(?:click|tap|press|clicked)\b/i);
    if(inlineClick)desc=desc.slice(0,inlineClick.index).replace(/[,;:]\s*$/,"").replace(/\b(that|which|and)\s*$/i,"").trim();
    else if(/\b(?:when|on)\s+(?:i\s+|you\s+|w\s+)?(?:click|tap|press|clicked)\b/i.test(desc))return null;
    if(/\bwith\b|\b(?:in|on|under|over|on top of|next to|beside|around|inside|behind|in front of|underwater|jungle|forest|desert|snowy|space|rainbow)\b/i.test(desc))return null;
