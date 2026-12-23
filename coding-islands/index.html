@@ -200,6 +200,8 @@ function normaliseForInstantRun(source){
  };
  const add=(name,forcedType)=>{
   let value=name.replace(/\s+/g," ").replace(/^(?:a|an|the)\s+/i,"").trim();
+  const named=value.match(/^(character|person|animal|pet|object|tree|flower|building|vehicle|decoration)\s+(?:named|called)\s+(.+)$/i);
+  if(named){forcedType=forcedType||(named[1].toLowerCase()==="person"?"character":named[1].toLowerCase());value=named[2].trim();}
   if(!value)return;
   let color=null,abilities=[],size=null;
   const colorMatch=value.match(/\b(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\b/i);
