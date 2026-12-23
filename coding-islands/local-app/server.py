@@ -45,6 +45,11 @@ def refresh_index_from_github():
                 data = response.read(2_000_001)
             if len(data) > 2_000_000 or not data.lstrip().lower().startswith(b"<!doctype html"):
                 return
+            try:
+                if INDEX_FILE.read_bytes() == data:
+                    return
+            except OSError:
+                pass
             temporary_file = INDEX_FILE.with_name(INDEX_FILE.name + ".tmp")
             temporary_file.write_bytes(data)
             temporary_file.replace(INDEX_FILE)
