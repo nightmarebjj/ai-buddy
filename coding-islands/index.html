@@ -358,7 +358,7 @@ function removeUnrequestedWorld(code,source){
 }
 async function compileWithAI(source){
  let messages=[{role:"system",content:AI_SYSTEM},{role:"user",content:"Turn this into a Coding Islands world.\n\n"+source}];
- for(let attempt=0;attempt<3;attempt++){
+ for(let attempt=0;attempt<2;attempt++){
   const generatedRaw=await askLocalAI(messages);
   const generated=removeUnrequestedWorld(generatedRaw,source);
   const checked=parse(generated);
@@ -381,7 +381,7 @@ function looksLikeNativeCode(source){
   return false;
  });
 }
-function cacheKey(source){return 'coding-islands-ai:v22:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function cacheKey(source){return 'coding-islands-ai:v23:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
 async function runInstantly(){
  const source=box.value;
  if(!source.trim()){status.className='status bad';status.textContent='Write an idea first, then press RUN!';box.focus();return;}
