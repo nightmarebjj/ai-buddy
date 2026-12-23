@@ -110,6 +110,7 @@ function render(source=box.value){
  if(r.problems.length){r.problems.slice(0,8).forEach(p=>{const li=document.createElement("li");li.textContent="Line "+p.line+": "+p.message;errors.appendChild(li);});status.className="status bad";status.textContent="Almost there! Fix the note"+(r.problems.length>1?"s":"")+" below, then build again.";return false;}
  const island=r.island,p=island.props,color=(p.color||"").toLowerCase(),weather=(p.weather||"sunny").toLowerCase();
  const isMat=/\b(mat|jiu.?jitsu)\b/i.test(island.name);
+ ground.classList.remove("empty");stage.classList.add("has-world");
  ground.classList.toggle("mat-mode",isMat);ground.classList.toggle("island-3d",p.is3d==="yes");ground.classList.toggle("free-scene",!!island.implicit&&!isMat&&p.is3d!=="yes");
  if(p.is3d==="yes"){ground.style.background="";ground.style.setProperty("--island-color",palette[color]||"#68bd83");}else{ground.style.background=island.implicit?(palette[color]||"linear-gradient(145deg,#d9f0f5,#b7d8e4)"):(palette[color]||"#e9ce83");}
  stage.classList.toggle("night",weather.includes("night"));stage.classList.toggle("rain",weather.includes("rain")||weather.includes("storm"));
