@@ -11,7 +11,7 @@
 <div class="editorbox"><div class="gutter" id="gutter">1</div><textarea class="code" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Write your Coding Islands code"></textarea></div>
 <div class="actions"><button class="primary" id="runBtn">▶ RUN &amp; BUILD</button><button class="secondary" id="resetBtn">↺ Start over</button><button class="gold" id="ideaBtn">✨ Surprise me</button></div>
 <div class="status" id="status" role="status" aria-live="polite">Your island is waiting for its first idea!</div><ul class="errors" id="errors"></ul>
-<div class="hint"><b>✨ AI-powered building:</b> Write your idea in your own words or simple code, then press <b>RUN &amp; BUILD</b>. The local Coding Islands app on this computer connects privately to Ollama. <a href="http://127.0.0.1:8765/">Open the local app</a>. No ChatGPT tab, copying, API key, or AI subscription.</div></section>
+<div class="hint"><b>⚡ Instant building:</b> Type a thing on its own line, then add details below it. You can write <code>jiujitsu mat</code> and <code>color black</code> on separate lines, or even type <code>make a black jiujitsu mat</code>. Click <b>RUN &amp; BUILD</b> and your island updates immediately — no AI loading or extra apps.</div></section>
 <section class="card"><div class="head"><h3>🎨 Your living world</h3><span class="sub">🟢 YOUR PREVIEW</span></div><div class="stagewrap"><div class="stage" id="stage"><div class="sun"></div><div class="cloud" id="cloud">☁️</div><div class="cloud cloud2" id="cloud2">☁️</div><div class="stars">✦　✧　✦　　✧　✦</div><div class="rainfx"></div><div class="sea"></div><div class="ground" id="ground"><div class="islandtitle">My Happy Island</div><span class="sprite">🌴</span><span class="sprite">🌺</span><div class="thing"><div class="face">🧚</div><b>Sky</b><small>can fly</small></div><div class="thing"><div class="face">🐰</div><b>Berry</b><small>can hop</small></div></div></div><div class="previewfoot"><span id="worldCount">1 island · 2 friends</span><span id="worldWeather">☀️ Sunny day</span></div></div></section></div>
 <div class="below"><section class="card mini"><h3>💡 Pick a starting idea</h3><div class="samples"><button class="sample" data-sample="rainbow">🌈 Rainbow island</button><button class="sample" data-sample="dino">🦖 Dino land</button><button class="sample" data-sample="ocean">🐬 Ocean world</button><button class="sample" data-sample="space">🚀 Space island</button><button class="sample" data-sample="candy">🍭 Candy land</button></div></section>
 <section class="card mini"><h3>📖 Little language guide</h3><div class="guide"><div><code>island Rainbow Bay</code><span>Make your island</span></div><div><code>character Luna</code><span>Add a character</span></div><div><code>animal Bunny</code><span>Add an animal</span></div><div><code>tree Magic Tree</code><span>Grow a special tree</span></div><div><code> color purple</code><span>Choose a color</span></div><div><code> can fly</code><span>Give it an ability</span></div><div><code>weather sunny</code><span>Change the sky</span></div><div><code>flowers 12</code><span>Grow lots of flowers</span></div></div></section></div>
@@ -89,147 +89,108 @@ function render(){
  $("worldWeather").textContent=weather.includes("night")?"🌙 Night sky":weather.includes("rain")||weather.includes("storm")?"🌧️ Rainy day":weather.includes("snow")?"❄️ Snowy day":weather.includes("rainbow")?"🌈 Rainbow sky":"☀️ Sunny day";
  status.className="status good";status.textContent="🎉 Your world is built! Change a line and see what happens.";return true;
 }
-const OLLAMA_CHAT_URL="/api/chat";
-const IS_LOCAL_CODING_ISLANDS=["127.0.0.1","localhost"].includes(window.location.hostname);
-const OLLAMA_MODEL="qwen3:4b-instruct";
-const islandPlanSchema={
- type:"object",
- additionalProperties:false,
- properties:{
-  message:{type:"string"},
-  island:{
-   type:"object",additionalProperties:false,
-   properties:{
-    name:{type:"string"},
-    color:{type:"string",enum:["none","black","white","red","blue","green","purple","pink","yellow","orange","brown","gray","turquoise","gold"]},
-    weather:{type:"string",enum:["sunny","cloudy","rainy","stormy","snowy","night","rainbow"]}
-   },
-   required:["name","color","weather"]
-  },
-  trees:{type:"integer",minimum:0,maximum:60},
-  flowers:{type:"integer",minimum:0,maximum:60},
-  things:{
-   type:"array",maxItems:60,
-   items:{
-    type:"object",additionalProperties:false,
-    properties:{
-     kind:{type:"string",enum:["object","character","animal","pet","tree","flower","building","vehicle","decoration"]},
-     name:{type:"string"},
-     color:{type:"string",enum:["none","black","white","red","blue","green","purple","pink","yellow","orange","brown","gray","turquoise","gold"]},
-     size:{type:"string",enum:["none","small","medium","big"]},
-     abilities:{type:"array",items:{type:"string",enum:["fly","hop","jump","swim","run","dance","sing","roar","climb","talk","dig","roll","bounce","glow","hide","read","paint","skate","kick","stretch"]},maxItems:5}
-    },
-    required:["kind","name","color","size","abilities"]
-   }
+const INSTANT_COLORS=["black","white","red","blue","green","purple","pink","yellow","orange","brown","gray","grey","turquoise","gold"];
+const INSTANT_PROPERTIES=new Set(["color","weather","trees","flowers","size","can"]);
+function titleWords(value){
+ return value.split(/\\s+/).filter(Boolean).map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(" ");
+}
+function normaliseForInstantRun(source){
+ let text=String(source||"").replace(/\\r/g,"").trim();
+ text=text.replace(/^\`\`\`[a-zA-Z]*\\s*/,"").replace(/\\s*\`\`\`$/,"").trim();
+ if(!text)return "";
+ const rows=text.split("\\n").map(line=>line.trim()).filter(Boolean);
+ const hasIsland=rows.some(line=>/^island\\s+.+$/i.test(line));
+ const output=hasIsland?[]:["island My Island"];
+ let current="island";
+ let seenIsland=hasIsland?false:true;
+ const islandProps=[];
+ for(let raw of rows){
+  let line=raw.replace(/^#+\\s*/,"").trim();
+  if(!line||line.startsWith("//"))continue;
+  if(/^island\\s+.+$/i.test(line)){
+   output.push(line);current="island";seenIsland=true;continue;
   }
- },
- required:["message","island","trees","flowers","things"]
-};
-const OLLAMA_SYSTEM_PROMPT=`You are the idea translator inside Coding Islands, a creative world-building game for children.
-Interpret the user's entire text as a request for one island. Be forgiving of spelling errors, missing punctuation, casual wording, and indentation mistakes.
-The user may write simple code or plain language. Example: "jiujitsu mat" followed by "color black" means add one object named "Jiu-Jitsu Mat" colored black, even if the color line is not indented.
-Recognize requests such as "make a black jiujitsu mat", "add a purple flying unicorn", "put 10 trees on my island", "make the sky night", and similar instructions.
-Preserve all details the user clearly asked for. Do not add unrelated objects.
-Use exactly the available schema fields. Unknown item types become ordinary objects. A mat, dojo, or training floor is an ordinary object or building, not an animal.
-Use a safe, friendly alternative for inappropriate or dangerous requests. Do not create graphic, sexual, hateful, or weapon-building content.
-Always return one island. Default its name to "My Island", color to "none", weather to "sunny", trees and flowers to zero, and things to an empty array when unspecified.
-Return only the structured data requested by the schema. Never return HTML, CSS, JavaScript, shell commands, or executable code.`;
-
-function cleanGeneratedName(value,fallback){
- if(typeof value!=="string")return fallback;
- const safe=value.replace(/[\r\n\t<>]/g," ").replace(/\s+/g," ").trim().slice(0,48);
- return safe||fallback;
+  // Turn everyday requests such as "make a black jiujitsu mat" into a thing.
+  const command=line.match(/^(?:please\\s+)?(?:make|create|add|build|put)\\s+(?:me\\s+)?(?:a|an|the)?\\s*(.+)$/i);
+  if(command){
+   let description=command[1].replace(/\\b(?:on|to)\\s+(?:my|the)\\s+island\\b/ig,"").trim();
+   let color=INSTANT_COLORS.find(c=>new RegExp("\\\\b"+c+"\\\\b","i").test(description));
+   if(color)description=description.replace(new RegExp("\\\\b"+color+"\\\\b","i")," ").replace(/\\s+/g," ").trim();
+   description=description.replace(/^(?:a|an|the)\\s+/i,"").replace(/\\s+(?:please|for me)$/i,"").trim();
+   if(!description)description="New Creation";
+   output.push("object "+titleWords(description));
+   current="thing";
+   if(color)output.push(" color "+color);
+   continue;
+  }
+  // Details may be indented or not. Normalize them to one space.
+  const detail=line.match(/^(color|weather|trees|flowers|size|can)\\s*(.*)$/i);
+  if(detail){
+   const key=detail[1].toLowerCase(),value=(detail[2]||"yes").trim();
+   if(current==="island"||key==="weather"||key==="trees"||key==="flowers"){
+    islandProps.push(" "+key+(value?" "+value:""));
+   }else{
+    output.push(" "+key+(value?" "+value:""));
+   }
+   continue;
+  }
+  // Explicit typed declaration already understood by the Coding Islands parser.
+  const typed=line.match(/^(island|character|animal|pet|object|tree|flower|building|vehicle|decoration)\\s+(.+)$/i);
+  if(typed){
+   output.push(typed[1].toLowerCase()+" "+typed[2].trim());
+   current=typed[1].toLowerCase()==="island"?"island":"thing";
+   if(current==="island")seenIsland=true;
+   continue;
+  }
+  // Natural custom names like "jiujitsu mat" are valid. One-word names become objects.
+  if(/^[a-z][\\w-]*(?:\\s+[\\w-]+)+$/i.test(line)){
+   output.push(line);current="thing";continue;
+  }
+  if(/^[a-z][\\w-]*$/i.test(line)){
+   output.push("object "+titleWords(line));current="thing";continue;
+  }
+  // A trailing "and color black" is common when ideas are typed on one line.
+  const joined=line.match(/^(.+?)\\s+and\\s+(color|size|can)\\s+(.+)$/i);
+  if(joined){
+   const name=joined[1].trim();
+   output.push(/^[a-z][\\w-]*(?:\\s+[\\w-]+)+$/i.test(name)?name:"object "+titleWords(name));
+   output.push(" "+joined[2].toLowerCase()+" "+joined[3].trim());
+   current="thing";continue;
+  }
+  // Preserve other lines. The regular parser will show a friendly line-level error.
+  output.push(line);current="thing";
+ }
+ if(!seenIsland){
+  // No explicit island was supplied: place the user's creations on a default island.
+  output.unshift("island My Island");
+ }
+ const headerIndex=output.findIndex(line=>/^island\\s+.+$/i.test(line));
+ if(headerIndex>=0&&islandProps.length){
+  output.splice(headerIndex+1,0,...islandProps);
+ }
+ return output.join("\\n");
 }
-function planToIslandCode(plan){
- const island=plan.island||{};
- const lines=["island "+cleanGeneratedName(island.name,"My Island")];
- const colors=["black","white","red","blue","green","purple","pink","yellow","orange","brown","gray","turquoise","gold"];
- if(colors.includes(island.color))lines.push(" color "+island.color);
- const weather=["sunny","cloudy","rainy","stormy","snowy","night","rainbow"];
- lines.push(" weather "+(weather.includes(island.weather)?island.weather:"sunny"));
- lines.push(" trees "+(Number.isInteger(plan.trees)?Math.max(0,Math.min(60,plan.trees)):0));
- lines.push(" flowers "+(Number.isInteger(plan.flowers)?Math.max(0,Math.min(60,plan.flowers)):0));
- const allowedKinds=["object","character","animal","pet","tree","flower","building","vehicle","decoration"];
- const allowedAbilities=["fly","hop","jump","swim","run","dance","sing","roar","climb","talk","dig","roll","bounce","glow","hide","read","paint","skate","kick","stretch"];
- (Array.isArray(plan.things)?plan.things:[]).slice(0,60).forEach((thing,index)=>{
-  const kind=allowedKinds.includes(thing.kind)?thing.kind:"object";
-  const name=cleanGeneratedName(thing.name,"New Thing "+(index+1));
-  lines.push("",kind+" "+name);
-  if(colors.includes(thing.color))lines.push(" color "+thing.color);
-  if(["small","medium","big"].includes(thing.size))lines.push(" size "+thing.size);
-  (Array.isArray(thing.abilities)?thing.abilities:[]).filter(a=>allowedAbilities.includes(a)).slice(0,5).forEach(a=>lines.push(" can "+a));
- });
- return lines.join("\n");
-}
-async function buildWithLocalAI(){
- const button=$("runBtn");
- const original=button.textContent;
- const userCode=box.value.trim();
- if(!userCode){
-  status.className="status bad";status.textContent="Write an idea first, then press RUN!";
+function runInstantly(){
+ const cleaned=normaliseForInstantRun(box.value);
+ if(!cleaned){
+  status.className="status bad";
+  status.textContent="Write something first, then press RUN!";
   box.focus();return;
  }
- button.disabled=true;button.textContent="🧠 THINKING...";
- status.className="status";status.textContent="Your computer's AI is understanding your idea. The first build can take a little longer...";
- errors.innerHTML="";
- try{
-  if(!IS_LOCAL_CODING_ISLANDS){
-   status.className="status bad";
-   status.textContent="The hosted website cannot securely reach AI running on your laptop. Open the local Coding Islands app using the link above, then press RUN & BUILD there.";
-   return;
-  }
-  const requestBody=JSON.stringify({
-    model:OLLAMA_MODEL,
-    messages:[
-     {role:"system",content:OLLAMA_SYSTEM_PROMPT},
-     {role:"user",content:"Turn this into one Coding Islands world plan:\n\n"+userCode}
-    ],
-    format:islandPlanSchema,
-    stream:false,
-    think:false,
-    keep_alive:"5m",
-    options:{temperature:0.1}
-   });
-  const response=await fetch(OLLAMA_CHAT_URL,{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   cache:"no-store",
-   signal:AbortSignal.timeout(180000),
-   body:requestBody
-  });
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok){
-   if(response.status===404)throw new Error("The AI model is not installed yet. Finish the one-time Ollama model download, then try again.");
-   throw new Error(data.error||"Your local AI could not build that idea. Please try again.");
-  }
-  const content=data.message&&data.message.content;
-  if(typeof content!=="string"||!content.trim())throw new Error("The AI returned an empty plan. Please press RUN again.");
-  const plan=JSON.parse(content);
-  if(!plan||!plan.island||!Array.isArray(plan.things))throw new Error("The AI returned a plan I couldn't build. Please try again.");
-  box.value=planToIslandCode(plan);
-  updateGutter();save();clearTimeout(debounce);
-  if(!render())throw new Error("The AI translated your idea, but the game couldn't build the result. Try describing it a different way.");
+ box.value=cleaned;
+ updateGutter();save();clearTimeout(debounce);
+ const built=render();
+ if(built){
   status.className="status good";
-  status.textContent="🎉 "+cleanGeneratedName(plan.message,"Your idea is built!")+" Your AI-generated Coding Islands code is now in the editor.";
- }catch(error){
-  status.className="status bad";
-  if(error.name==="TimeoutError"){
-   status.textContent="The AI is taking a long time on this laptop. Try a shorter idea or a smaller model.";
-  }else if(error instanceof TypeError){
-   status.textContent="The local Coding Islands helper could not be reached. Open http://127.0.0.1:8765/ and make sure the local app is running.";
-  }else{
-   status.textContent=error.message||"The local AI builder had a problem. Please try again.";
-  }
- }finally{
-  button.disabled=false;button.textContent=original;
+  status.textContent="⚡ Built instantly! Your code ran right in Coding Islands.";
  }
 }
 function updateGutter(){ $("gutter").textContent=Array.from({length:box.value.split("\n").length},(_,i)=>i+1).join("\n");}
 function save(){try{localStorage.setItem("coding-islands-code",box.value);$("saveState").textContent="✓ Saved on this device";}catch(e){$("saveState").textContent="Ready to create";}}
 function changed(){updateGutter();save();if(live){clearTimeout(debounce);debounce=setTimeout(render,250);}}
 box.addEventListener("input",changed);box.addEventListener("scroll",()=>$("gutter").scrollTop=box.scrollTop);
-box.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();box.setRangeText(" ",box.selectionStart,box.selectionEnd,"end");changed();}if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();buildWithLocalAI();}});
-$("runBtn").onclick=buildWithLocalAI;$("resetBtn").onclick=()=>{box.value=START;changed();render();};
+box.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();box.setRangeText(" ",box.selectionStart,box.selectionEnd,"end");changed();}if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();runInstantly();}});
+$("runBtn").onclick=runInstantly;$("resetBtn").onclick=()=>{box.value=START;changed();render();};
 $("ideaBtn").onclick=()=>{const keys=Object.keys(examples);let k=keys[Math.floor(Math.random()*keys.length)];if(examples[k]===box.value)k=keys[(keys.indexOf(k)+1)%keys.length];box.value=examples[k];changed();render();};
 document.querySelectorAll("[data-sample]").forEach(b=>b.onclick=()=>{box.value=examples[b.dataset.sample];changed();render();});
 $("liveBtn").onclick=()=>{live=!live;$("liveBtn").classList.toggle("active",live);$("liveBtn").setAttribute("aria-pressed",String(live));$("liveBtn").textContent=live?"● Live preview":"○ Live preview";if(live)render();};
