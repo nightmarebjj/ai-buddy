@@ -53,7 +53,7 @@ function parse(source){
    const m=raw.slice(1).trim().match(/^([a-zA-Z][\w-]*)(?:\s+(.+))?$/);
    if(!m){problems.push({line:n,message:"Try a detail like color purple or can fly."});return;}
    const key=m[1].toLowerCase(),value=(m[2]||"yes").trim();
-   if(!allowed.has(key)){problems.push({line:n,message:"Unknown detail: "+key+". Try color, size, position, theme, can, weather, trees, flowers, or when clicked color."});return;}
+   if(!allowed.has(key)){problems.push({line:n,message:"Unknown detail: "+key+". Try color, size, position, theme, icon, can, weather, trees, flowers, or when clicked color."});return;}
    if(key==="size"&&!/^(small|medium|big|huge)$/i.test(value)){problems.push({line:n,message:"Size must be small, medium, big, or huge."});return;}
    if(key==="position"){const coordinates=value.match(/^(\d{1,3})\s*[, ]\s*(\d{1,3})$/);if(!coordinates||Number(coordinates[1])>100||Number(coordinates[2])>100){problems.push({line:n,message:"Position uses two percentages from 0 to 100, like position 25,60."});return;}current.props.position=Number(coordinates[1])+","+Number(coordinates[2]);return;}
    if(key==="theme"&&!/^(forest|jungle|ocean|underwater|desert|space|galaxy|volcano|lava|candy|city|beach|coast|mountain|hills|winter|arctic|snowy)$/i.test(value)){problems.push({line:n,message:"Choose a theme like forest, ocean, desert, space, volcano, candy, city, beach, mountain, or winter."});return;}
