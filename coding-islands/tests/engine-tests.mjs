@@ -67,6 +67,9 @@ const instantCases = [
   "make a bedroom",
   "make a kitchen",
   "make a living room",
+  "make a road",
+  "make a pool",
+  "make a playground",
   "make 8 trees",
   "make 8 trees and 4 flowers",
   "make a red dragon and a blue tiger",
@@ -163,8 +166,9 @@ for (const action of ["fly", "jump", "swim", "hop", "run", "sing", "roar", "danc
 assert.ok(html.includes(".thing:focus-visible,.sprite:focus-visible,.shape3d:focus-visible"), "keyboard focus is visible");
 assert.ok(script.includes('((action||act)?"button":"group")'), "interactive objects announce button semantics");
 assert.ok(html.includes("width:76px;height:76px"), "3D shape containers scale with size");
+assert.ok(html.includes('road:"🛣️"') && html.includes('playground:"🛝"'), "common structures have matching icons");
 assert.ok(script.includes('size==="huge"?1.6'), "3D shapes support huge size");
 assert.ok(script.includes("themeGround[groundTheme]"), "scene themes tint the playable ground");
 assert.ok(script.includes("sceneTheme.includes(key)"), "named worlds infer their ground theme");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 88} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 92} checks.`);
