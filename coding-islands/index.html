@@ -202,8 +202,8 @@ function normaliseForInstantRun(source){
  };
  const add=(name,forcedType)=>{
   let value=name.replace(/\s+/g," ").replace(/^(?:a|an|the)\s+/i,"").replace(/[.,!?;:]+$/,"").trim();
-  const named=value.match(/^(character|person|animal|pet|object|tree|flower|building|vehicle|decoration)\s+(?:named|called)\s+(.+)$/i);
-  if(named){forcedType=forcedType||(named[1].toLowerCase()==="person"?"character":named[1].toLowerCase());value=named[2].trim();}
+  const named=value.match(/^(character|person|girl|boy|man|woman|animal|pet|object|tree|flower|building|vehicle|decoration|dragon|dinosaur|dino|tiger|lion|bear|bunny|rabbit|cat|dog|fox|wolf|dolphin|turtle|shark|whale|elephant|monkey|bird|fish|frog|penguin|panda|horse|unicorn|monster|alien|butterfly|robot)\s+(?:named|called)\s+(.+)$/i);
+  if(named){const label=named[1].toLowerCase();forcedType=forcedType||(["character","person","girl","boy","man","woman"].includes(label)?"character":label==="animal"?"animal":label==="pet"?"pet":typeFor(label));value=named[2].trim();}
   if(!value)return;
   let color=null,abilities=[],size=null;
   const colorMatch=value.match(/\b(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\b/i);
