@@ -12,7 +12,7 @@ curl -fsSL https://raw.githubusercontent.com/nightmarebjj/ai-buddy/main/coding-i
 
 The installer downloads the current Coding Islands page and local proxy, installs a user-level systemd service, and creates an Ubuntu app-menu shortcut. It does not require sudo.
 
-The service binds only to 127.0.0.1:8765 and forwards /api/chat to Ollama on 127.0.0.1:11434. It does not expose either service to the local network or Internet.
+The service binds only to 127.0.0.1:8765 and forwards /api/chat to Ollama on 127.0.0.1:11434. It does not expose either service to the local network or Internet.\n\nWhen online, the local helper automatically checks the trusted GitHub project for the newest game page at startup and periodically while running. It keeps the last good local page if GitHub is unavailable, so the app still opens offline.
 
 Open http://127.0.0.1:8765/ or launch Coding Islands from the Ubuntu applications menu. The helper starts automatically at login. Liyana does not need the Terminal.
 
