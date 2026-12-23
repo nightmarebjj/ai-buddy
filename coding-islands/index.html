@@ -101,7 +101,7 @@ function icon(item){
 function shapeKind(name){const n=name.toLowerCase();for(const k of ['sphere','cube','cylinder','cone','pyramid','torus','diamond','prism','capsule','ring'])if(n.includes(k))return k;return 'cube';}
 function shapeMarkup(item,noWords=false){
  const color=palette[(item.props.color||"blue").toLowerCase()]||"#78b9ed",kind=shapeKind(item.name),action=clickColor(item.props.when),acts=abilityList(item),act=acts[0]||"";
- return '<div class="shape3d '+kind+'" tabindex="0" role="group" aria-label="Move '+esc(item.name)+'"'+(action?' data-click-color="'+action+'"':'')+(act?' data-ability="'+act+'" data-abilities="'+acts.join(",")+'"':'')+(noWords?'':' title="'+esc(item.name)+'"')+' style="--shape-color:'+color+';'+itemPositionStyle(item)+'"><div class="solid"></div></div>';
+ return '<div class="shape3d '+kind+'" tabindex="0" role="group" aria-label="Move '+esc(item.name)+(acts.length?'; click to '+acts.join(", "):action?'; click to change color':'')+'"'+(action?' data-click-color="'+action+'"':'')+(act?' data-ability="'+act+'" data-abilities="'+acts.join(",")+'"':'')+(noWords?'':' title="'+esc(item.name)+(acts.length?' — click to '+acts.join(", "):action?' — click to change color':'')+'"')+' style="--shape-color:'+color+';'+itemPositionStyle(item)+'"><div class="solid"></div></div>';
 }
 function itemPositionStyle(item){const parts=String(item.props.position||"").split(",").map(Number);return parts.length===2&&parts.every(value=>Number.isFinite(value)&&value>=0&&value<=100)?"position:absolute;left:"+parts[0]+"%;top:"+parts[1]+"%;translate:-50% -50%;":"";}
 function abilityList(item){
