@@ -114,7 +114,8 @@ function render(source=box.value){
  const island=r.island,p=island.props,color=(p.color||"").toLowerCase(),weather=(p.weather||"").toLowerCase();
  const isMat=/\b(mat|jiu.?jitsu)\b/i.test(island.name);
  ground.classList.remove("empty");stage.classList.add("has-world");$("playBtn").disabled=false;
- ground.classList.toggle("mat-mode",isMat);ground.classList.toggle("island-3d",p.is3d==="yes");ground.classList.toggle("free-scene",!!island.implicit&&!isMat&&p.is3d!=="yes");
+ const sceneKind=p.sceneKind||(island.implicit?"implicit":"island"),isFreeScene=island.implicit||sceneKind==="world"||sceneKind==="scene";
+ ground.classList.toggle("mat-mode",isMat);ground.classList.toggle("island-3d",p.is3d==="yes"&&sceneKind==="island");ground.classList.toggle("world-3d",p.is3d==="yes"&&sceneKind!=="island");ground.classList.toggle("free-scene",isFreeScene&&!isMat&&p.is3d!=="yes");
  if(p.is3d==="yes"){ground.style.background="";ground.style.setProperty("--island-color",palette[color]||"#68bd83");}else{ground.style.background=palette[color]||(isFreeScene?"linear-gradient(145deg,#d9f0f5,#b7d8e4)":(isMat?"#78b9ed":"#e9ce83"));}
  stage.classList.toggle("weather-set",!!weather);stage.classList.toggle("night",weather.includes("night"));stage.classList.toggle("snow",weather.includes("snow"));stage.classList.toggle("rain",weather==="rain"||weather==="storm");stage.classList.toggle("ocean",/\b(ocean|underwater|sea|mermaid|reef|coral)\b/i.test([island.name,...r.items.map(x=>x.name)].join(" ")));
  $("cloud").textContent=weather==="rain"||weather==="storm"?"🌧️":weather==="snow"?"❄️":weather==="rainbow"?"🌈":"☁️";$("cloud2").textContent=weather.includes("rainbow")?"🌈":"☁️";
