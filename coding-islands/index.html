@@ -98,7 +98,10 @@ function icon(item){
  if(item.type==="building")return "🏠";if(item.type==="vehicle")return "🚗";if(item.type==="decoration")return "✨";if(item.type==="object")return "📦";return "";
 }
 function shapeKind(name){const n=name.toLowerCase();for(const k of ['sphere','cube','cylinder','cone','pyramid','torus','diamond','prism','capsule','ring'])if(n.includes(k))return k;return 'cube';}
-function shapeMarkup(item){const color=palette[(item.props.color||'blue').toLowerCase()]||'#78b9ed',kind=shapeKind(item.name);return '<div class="shape3d '+kind+'" title="'+esc(item.name)+'" style="--shape-color:'+color+'"><div class="solid"></div></div>';}
+function shapeMarkup(item,noWords=false){
+ const color=palette[(item.props.color||"blue").toLowerCase()]||"#78b9ed",kind=shapeKind(item.name),action=clickColor(item.props.when);
+ return '<div class="shape3d '+kind+'"'+(action?' data-click-color="'+action+'" role="button" tabindex="0"':'')+(noWords?'':' title="'+esc(item.name)+'"')+' style="--shape-color:'+color+'"><div class="solid"></div></div>';
+}
 function ability(item){const out=[];Object.entries(item.props).forEach(([k,v])=>{if(k==="can")(Array.isArray(v)?v:[v]).forEach(action=>out.push("can "+action));else if(["fly","jump","swim","hop","run","sing","roar","dance","climb","talk"].includes(k))out.push("can "+k);});return out.slice(0,3).join(" · ")||item.props.size||item.type;}
 function number(v,fallback){const n=Number.parseInt(v,10);return Number.isFinite(n)&&n>=0?n:fallback;}
 function clickColor(value){
@@ -121,9 +124,11 @@ function render(source=box.value){
  for(let i=0;i<Math.min(trees,60);i++)decor.push('<span class="sprite" aria-label="tree">🌳</span>');
  for(let i=0;i<Math.min(flowers,60);i++)decor.push('<span class="sprite" aria-label="flower">🌸</span>');
  fixed.slice(0,120).forEach(x=>{
-  if(x.type==="3d")decor.push(shapeMarkup(x));
-  else{const shade=palette[(x.props.color||"").toLowerCase()]||"",size=(x.props.size||"").toLowerCase(),font=size==="huge"?"48px":size==="big"?"38px":size==="small"?"20px":"32px";
-   decor.push('<span class="sprite" style="'+(shade?'color:'+shade+';':'')+'font-size:'+font+'" title="'+esc(x.name)+'">'+icon(x)+'</span>');}
+  if(x.type==="3d")decor.push(shapeMarkup(x,p.noWords));
+  else{
+   const shade=palette[(x.props.color||"").toLowerCase()]||"",size=(x.props.size||"").toLowerCase(),font=size==="huge"?"48px":size==="big"?"38px":size==="small"?"20px":"32px",action=clickColor(x.props.when);
+   decor.push('<span class="sprite"'+(action?' data-click-color="'+action+'" role="button" tabindex="0"':'')+' style="'+(shade?'color:'+shade+';':'')+'font-size:'+font+'"'+(p.noWords?'':' title="'+esc(x.name)+'"')+'>'+icon(x)+'</span>');
+  }
  });
  const shades={black:"#222831",white:"#ffffff",red:"#ef7777",blue:"#78b9ed",green:"#80c99a",purple:"#b69ae8",pink:"#f3a9cf",yellow:"#f4d56e",orange:"#f3ad70",brown:"#a87955",gray:"#aab2bb",grey:"#aab2bb",turquoise:"#73d4ce",gold:"#e7bd52"};
  const cards=actors.slice(0,120).map(x=>{
@@ -141,10 +146,16 @@ function render(source=box.value){
   });
   if(!card.dataset.clickColor)card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();card.click();}});
  });
- ground.querySelectorAll(".thing[data-click-color]").forEach(card=>{
-  const change=()=>{if(card.dataset.dragged==="yes")return;const target=card.dataset.clickColor,shade=shades[target]||palette[target];if(shade){card.style.background=shade;card.style.color=["black","blue","purple","brown"].includes(target)?"white":"#18384a";}};
-  card.addEventListener("click",event=>{event.stopPropagation();change();});
-  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();card.click();}});
+ ground.querySelectorAll("[data-click-color]").forEach(el=>{
+  const change=()=>{
+   if(el.dataset.dragged==="yes")return;
+   const target=el.dataset.clickColor,shade=shades[target]||palette[target];if(!shade)return;
+   if(el.classList.contains("shape3d"))el.style.setProperty("--shape-color",shade);
+   else if(el.classList.contains("thing")){el.style.background=shade;el.style.color=["black","blue","purple","brown"].includes(target)?"white":"#18384a";}
+   else{el.style.background=shade;el.style.borderRadius="12px";el.style.padding="5px";}
+  };
+  el.addEventListener("click",event=>{event.stopPropagation();change();});
+  el.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();el.click();}});
  });
  ground.querySelectorAll(".thing,.sprite,.shape3d").forEach(el=>{
   let drag=null;
