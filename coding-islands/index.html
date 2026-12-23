@@ -300,6 +300,7 @@ function normaliseForInstantRun(source){
    else if(/\b(?:when|on)\s+(?:i\s+|you\s+|w\s+)?(?:click|tap|press|clicked)\b/i.test(desc))return null;
    if(/\bwith\b|\b(?:in|on|under|over|on top of|next to|beside|around|inside|behind|in front of|underwater|jungle|forest|desert|snowy|space|rainbow)\b/i.test(desc))return null;
    const pieces=desc.split(/\s+and\s+(?=(?:a|an|the)\s+)/i);
+   if(pieces.length===1&&/\s+and\s+/i.test(desc)){const tail=desc.split(/\s+and\s+/i).slice(1).join(" and ").toLowerCase().split(/\s+/).filter(Boolean);if(!tail.every(word=>abilityMap[word]||["can","to"].includes(word)))return null;}
    if(pieces.length>1){pieces.forEach(piece=>add(piece));if(inlineClick)out.push(" when clicked color "+inlineClick[1].toLowerCase());continue;}
    add(desc);if(inlineClick)out.push(" when clicked color "+inlineClick[1].toLowerCase());continue;
   }
@@ -371,7 +372,7 @@ function looksLikeNativeCode(source){
   return false;
  });
 }
-function cacheKey(source){return 'coding-islands-ai:v14:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function cacheKey(source){return 'coding-islands-ai:v15:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
 async function runInstantly(){
  const source=box.value;
  if(!source.trim()){status.className='status bad';status.textContent='Write an idea first, then press RUN!';box.focus();return;}
