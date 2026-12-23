@@ -240,9 +240,12 @@ function normaliseForInstantRun(source){
   let command=line.match(/^(?:please\s+)?(?:make|create|add|build|put|i want|give me)\s+(.+)$/i);
   if(command){
    let desc=command[1].replace(/\b(?:on|to)\s+(?:my|the)\s+island\b/ig,"").replace(/\bthat can\b/i," ").replace(/\bcan\b/i," ").replace(/\s+/g," ").trim();
+   const inlineClick=desc.match(/\b(?:when\s+)?(?:i\s+|you\s+|w\s+)?(?:click|tap|press|clicked)\b.*?\b(?:color|clolor|colour)\s+(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\s*$/i);
+   if(inlineClick)desc=desc.slice(0,inlineClick.index).replace(/\b(that|which|and)\s*$/i,"").trim();
+   else if(/\b(?:when|on)\s+(?:i\s+|you\s+|w\s+)?(?:click|tap|press|clicked)\b/i.test(desc))return null;
    const pieces=desc.split(/\s+and\s+(?=(?:a|an|the)\s+)/i);
-   if(pieces.length>1){pieces.forEach(piece=>add(piece));continue;}
-   add(desc);continue;
+   if(pieces.length>1){pieces.forEach(piece=>add(piece));if(inlineClick)out.push(" when clicked color "+inlineClick[1].toLowerCase());continue;}
+   add(desc);if(inlineClick)out.push(" when clicked color "+inlineClick[1].toLowerCase());continue;
   }
   const detail=line.match(/^(color|weather|trees|flowers|size|can)\s*(.*)$/i);
   if(detail){const key=detail[1].toLowerCase(),value=(detail[2]||"yes").trim();out.push(" "+key+(value?" "+value:""));continue;}
