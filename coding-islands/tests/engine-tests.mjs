@@ -1,0 +1,108 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const script = html.slice(html.indexOf("<script>") + 8, html.indexOf("</script>"));
+
+function section(start, end) {
+  const from = script.indexOf(start);
+  const to = script.indexOf(end, from);
+  assert(from >= 0 && to > from, `Missing source section: ${start}`);
+  return script.slice(from, to);
+}
+
+const engine = new Function(
+  section("function titleWords(value){", "const AI_MODEL") +
+  section("function parse(source){", "function icon(item)") +
+  section("function normaliseForInstantRun(source){", "\nconst AI_MODEL") +
+  section("function itemPositionStyle(item){", "function abilityList(item)") +
+  section("function looksLikeNativeCode(source){", "function cacheKey(source)") +
+  section("function removeUnrequestedWorld(code,source){", "async function compileWithAI(source)") +
+  "return { parse, normaliseForInstantRun, itemPositionStyle, looksLikeNativeCode, removeUnrequestedWorld };"
+)();
+
+const parserCases = [
+  ["implicit animal", "animal Tiger", true],
+  ["implicit character", "character Liyana\n can dance", true],
+  ["3D shape", "3d cube\n color blue", true],
+  ["explicit island", "island Sunny Island\n color green\nanimal Tiger", true],
+  ["explicit world", "world Dinosaur World\nanimal Rex", true],
+  ["explicit scene", "scene My Scene\nobject Ball", true],
+  ["3D island", "3d island Space Base\n color purple", true],
+  ["3D world", "3d world Lava World\n3d cube", true],
+  ["3D scene", "3d scene Crystal Scene\n3d sphere", true],
+  ["duplicate scenes", "world One\nscene Two", false],
+  ["invalid color", "animal Tiger\n color ultraviolet", false],
+  ["invalid size", "object Ball\n size gigantic", false],
+  ["bad indentation", "animal Tiger\n  color red", false],
+  ["empty", "", false],
+  ["no words", "no words on island\nanimal Dragon", true],
+  ["click action", "animal Tiger\n when clicked color red", true],
+  ["multiple abilities", "animal Dragon\n can fly\n can jump", true],
+  ["position", "animal Dragon\n position 25,60", true],
+  ["bad position", "animal Dragon\n position 120,50", false],
+  ["position without coordinates", "animal Dragon\n position 50", false]
+];
+
+for (const [name, source, expected] of parserCases) {
+  assert.equal(engine.parse(source).problems.length === 0, expected, name);
+}
+
+const instantCases = [
+  "make a red dragon that can fly and jump",
+  "make a tiny blue tiger that can swim and run",
+  "make a blue jiujitsu mat",
+  "make 8 trees",
+  "make 8 trees and 4 flowers",
+  "make a red dragon and a blue tiger",
+  "make a character named Liyana",
+  "make a dog named Buddy",
+  "make a giant blue dragon named Rex",
+  "make a car named Lightning",
+  "make a castle called Home",
+  "make a tree called Oak",
+  "make a dinosaur world",
+  "make a blue mat that turns red when clicked",
+  "make a ball that changes to blue when I click it",
+  "make a 3d island",
+  "make a 3d world called Lava Land",
+  "make an island called Lava Land",
+  "make a world named Dinosaur World",
+  "create a scene called My Scene",
+  "make a blue island called Ocean Land",
+  "make a giant purple island named Dragon Land",
+  "make a dragon that can fly and jump",
+  "make a dragon and a tiger",
+  "make a car and a tree"
+];
+
+for (const source of instantCases) {
+  const code = engine.normaliseForInstantRun(source);
+  assert.ok(code, `Expected instant translation: ${source}`);
+  assert.equal(engine.parse(code).problems.length, 0, `Invalid instant translation: ${source}`);
+}
+
+for (const source of [
+  "Create a rainbow island with six trees and twelve flowers.",
+  "Create a green dinosaur world with a big green dinosaur named Rex that can roar, a yellow baby dinosaur that can run, and twelve trees.",
+  "Create an underwater world with a pink mermaid named Pearl that can swim, a blue dolphin that can jump, a green turtle, and fourteen flowers.",
+  "Create a purple space world at night with a blue astronaut named Nova that can fly, a white space cat that can jump, and a red rocket.",
+  "Create a pink candy island with rainbow skies, four trees, eighteen flowers, a purple character named Sugar that can dance, and a pink bunny that can hop.",
+  "make a dragon with wings",
+  "make a dragon in a castle",
+  "make a rainbow island",
+  "make a dragon at the top left",
+  "put the tree left of the castle"
+]) {
+  assert.equal(engine.normaliseForInstantRun(source), null, `Expected AI interpretation: ${source}`);
+}
+
+assert.equal(engine.normaliseForInstantRun("make 0 dogs"), null);
+assert.equal(engine.normaliseForInstantRun("make 13 dogs"), null);
+assert.equal(engine.parse("animal Dragon\n position 25,60").items.at(-1).props.position, "25,60");
+assert.equal(engine.itemPositionStyle({ props: { position: "25,60" } }), "position:absolute;left:25%;top:60%;translate:-50% -50%;");
+assert.equal(engine.itemPositionStyle({ props: { position: "120,60" } }), "");
+assert.equal(engine.removeUnrequestedWorld("island My Island\nanimal Dragon", "make a red dragon"), "animal Dragon");
+assert.equal(engine.removeUnrequestedWorld("world Dragon World\nanimal Rex", "make a dragon world"), "world Dragon World");
+
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 10} checks.`);
