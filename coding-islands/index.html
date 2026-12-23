@@ -33,6 +33,7 @@ let debounce=null;
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function parse(source){
  const items=[],problems=[];let current=null,island=null;
+ const allowed=new Set(["color","weather","trees","flowers","size","can","when","fly","jump","swim","hop","run","sing","roar","dance","climb","talk"]);
  source.replace(/\r/g,"").split("\n").forEach((raw,i)=>{
   const n=i+1,t=raw.trim();if(!t||t.startsWith("#")||t.startsWith("//"))return;
   if(/^no\s+words\s+on\s+(?:the\s+)?(?:island|mat)$/i.test(t)){if(island)island.props.noWords="yes";else problems.push({line:n,message:"Add an island before using no words on island."});return;}
@@ -43,19 +44,24 @@ function parse(source){
    if(!current){problems.push({line:n,message:"Add a thing before giving it details."});return;}
    const m=raw.slice(1).trim().match(/^([a-zA-Z][\w-]*)(?:\s+(.+))?$/);
    if(!m){problems.push({line:n,message:"Try a detail like color purple or can fly."});return;}
-   current.props[m[1].toLowerCase()]=(m[2]||"yes").trim();return;
+   const key=m[1].toLowerCase(),value=(m[2]||"yes").trim();
+   if(!allowed.has(key)){problems.push({line:n,message:"Unknown detail: "+key+". Try color, size, can, weather, trees, flowers, or when clicked color."});return;}
+   if(key==="size"&&!/^(small|medium|big|huge)$/i.test(value)){problems.push({line:n,message:"Size must be small, medium, big, or huge."});return;}
+   if(key==="can"&&!/^(fly|jump|swim|hop|run|sing|roar|dance|climb|talk)$/i.test(value)){problems.push({line:n,message:"That action is not supported yet. Try fly, jump, swim, hop, run, sing, roar, dance, climb, or talk."});return;}
+   if(key==="color"&&!/^(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)$/i.test(value)){problems.push({line:n,message:"That color is not supported yet. Try red, blue, green, purple, pink, or yellow."});return;}
+   if(key==="weather"&&!/^(sunny|night|rain|storm|snow|rainbow)$/i.test(value)){problems.push({line:n,message:"Weather can be sunny, night, rain, storm, snow, or rainbow."});return;}
+   if(["trees","flowers"].includes(key)&&(!/^\d+$/.test(value)||Number(value)>60)){problems.push({line:n,message:"Choose a number from 0 to 60."});return;}
+   current.props[key]=value;return;
   }
-  let m=t.match(/^3d\s+island\s+(.+)$/i);
-  let type,name;
-  if(m){type="island";name=m[1].trim();}
-  else{
-   m=t.match(/^(island|character|animal|pet|object|tree|flower|building|vehicle|decoration|3d)\s+(.+)$/i);
+  let m=t.match(/^3d\s+island\s+(.+)$/i);let type,name,is3d=false;
+  if(m){type="island";name=m[1].trim();is3d=true;}
+  else{m=t.match(/^(island|character|animal|pet|object|tree|flower|building|vehicle|decoration|3d)\s+(.+)$/i);
    if(m){type=m[1].toLowerCase();name=m[2].trim();}
    else if(/^[a-z][\w-]*(?:\s+[\w-]+)+$/i.test(t)){type="object";name=t;}
    else{problems.push({line:n,message:"Give your thing a name, like jiujitsu mat, or start with island, character, animal, object, tree, or flower."});current=null;return;}
   }
-  if(type==="island"&&island){current=island;return;}
-  current={type,name,props:{},line:n};items.push(current);if(current.type==="island"&&!island)island=current;
+  if(type==="island"&&island){problems.push({line:n,message:"One island per build. Put all characters and objects on the first island."});current=null;return;}
+  current={type,name,props:{},line:n};if(is3d)current.props.is3d="yes";items.push(current);if(type==="island")island=current;
  });
  if(!island)problems.push({line:1,message:"Add an island first, like: island Sunny Island"});
  return {items,problems,island};
