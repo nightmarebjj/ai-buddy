@@ -230,9 +230,10 @@ function normaliseForInstantRun(source){
   }
   value=value.replace(/\b(can|and|that|which)\b/ig," ").replace(/\s+/g," ").trim();
   if(!value)return;
-  if(/^3d\s+(?:island|world|scene)\b/i.test(value)){
-   const sceneName=value.replace(/^3d\s+(?:island|world|scene)\s*/i,"").replace(/^(?:called|named)\s+/i,"").trim()||"My Island";
-   out.unshift("3d island "+titleWords(sceneName));current="island";
+  const threeDScene=value.match(/^3d\s+(island|world|scene)\s*(.*)$/i);
+  if(threeDScene){
+   const sceneName=threeDScene[2].replace(/^(?:called|named)\s+/i,"").trim()||(threeDScene[1].toLowerCase()==="island"?"My Island":threeDScene[1].toLowerCase()==="world"?"My World":"My Scene");
+   out.unshift("3d "+threeDScene[1].toLowerCase()+" "+titleWords(sceneName));current="island";
    if(color)out.push(" color "+color);
    if(size)out.push(" size "+size);
    abilities.forEach(action=>out.push(" can "+action));
@@ -240,7 +241,8 @@ function normaliseForInstantRun(source){
   }
   const type=forcedType||typeFor(value);
   if(type==="island"){
-   out.unshift("island "+titleWords(value));current="island";
+   const sceneDeclaration=/\bisland$/i.test(value)?"island":/\bscene$/i.test(value)?"scene":"world";
+   out.unshift(sceneDeclaration+" "+titleWords(value));current="island";
    if(color)out.push(" color "+color);
    if(size)out.push(" size "+size);
    abilities.forEach(action=>out.push(" can "+action));
