@@ -288,7 +288,7 @@ async function compileWithAI(source){
   const generated=await askLocalAI(messages);
   const checked=parse(generated);
   if(!checked.problems.length&&checked.island)return {code:generated,attempts:attempt+1};
-  const notes=checked.problems.map(p=>"Line "+p.line+": "+p.message).join("\n")||"The result needs one island.";
+  const notes=checked.problems.map(p=>"Line "+p.line+": "+p.message).join("\n")||"The result needs at least one thing or scene detail.";
   messages=[{role:"system",content:AI_SYSTEM},{role:"user",content:"Fix this generated Coding Islands code. Keep the child's original intention.\n\nGenerated code:\n"+generated+"\n\nValidator notes:\n"+notes+"\n\nReturn corrected JSON only."}];
  }
  throw new Error("I couldn't make safe game instructions from that yet. Try describing what you want in a simpler way.");
