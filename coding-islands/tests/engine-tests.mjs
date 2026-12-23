@@ -105,6 +105,8 @@ assert.equal(engine.itemPositionStyle({ props: { position: "25,60" } }), "positi
 assert.equal(engine.itemPositionStyle({ props: { position: "120,60" } }), "");
 assert.equal(engine.removeUnrequestedWorld("island My Island\nanimal Dragon", "make a red dragon"), "animal Dragon");
 assert.equal(engine.removeUnrequestedWorld("world Dragon World\nanimal Rex", "make a dragon world"), "world Dragon World\nanimal Rex");
+assert.equal(engine.removeUnrequestedWorld("island My Island\nbuilding Dojo", "make a jiujitsu dojo"), "building Dojo");
+assert.equal(engine.removeUnrequestedWorld("island Jiu Jitsu Mat\n color blue", "make a jiujitsu mat"), "island Jiu Jitsu Mat\n color blue");
 
 const promptStart = script.indexOf("const AI_SYSTEM=");
 const promptEnd = script.indexOf(";\nasync function askLocalAI", promptStart);
@@ -121,4 +123,4 @@ for (const action of ["fly", "jump", "swim", "hop", "run", "sing", "roar", "danc
 }
 assert.ok(html.includes(".thing:focus-visible,.sprite:focus-visible,.shape3d:focus-visible"), "keyboard focus is visible");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 44} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 46} checks.`);
