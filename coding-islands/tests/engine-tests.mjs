@@ -172,6 +172,7 @@ assert.ok(html.includes("width:76px;height:76px"), "3D shape containers scale wi
 assert.ok(html.includes('road:"🛣️"') && html.includes('playground:"🛝"'), "common structures have matching icons");
 assert.ok(script.includes('size==="huge"?1.6'), "3D shapes support huge size");
 assert.ok(script.includes("themeGround[groundTheme]"), "scene themes tint the playable ground");
+assert.ok(script.includes('weather==="night"?"space":weather==="snow"?"winter"'), "night and snow weather also tint the playable ground");
 assert.ok(script.includes("sceneTheme.includes(key)"), "named worlds infer their ground theme");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 94} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 95} checks.`);
