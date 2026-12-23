@@ -7,16 +7,19 @@
 <main><div class="welcome"><div><h2>Welcome, island creator! 👋</h2><p>Write a few easy lines and watch your own little world appear.</p></div><div class="pill">✨ Your imagination is the limit</div></div>
 <div class="layout">
 <section class="card"><div class="head"><h3>✏️ Your code studio</h3><span class="sub" id="saveState">Ready to create</span></div>
-<div class="tools"><button class="tool active" id="liveBtn" aria-pressed="true">● Live preview</button><button class="tool" id="downloadBtn">⬇ Save code</button></div>
+<div class="tools"><span class="tool active">● Manual run</span><button class="tool" id="downloadBtn">⬇ Save code</button></div>
 <div class="editorbox"><div class="gutter" id="gutter">1</div><textarea class="code" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Write your Coding Islands code"></textarea></div>
 <div class="actions"><button class="primary" id="runBtn">▶ RUN &amp; BUILD</button><button class="secondary" id="resetBtn">↺ Start over</button><button class="gold" id="ideaBtn">✨ Surprise me</button></div>
 <div class="status" id="status" role="status" aria-live="polite">Your island is waiting for its first idea!</div><ul class="errors" id="errors"></ul>
-<div class="hint"><b>⚡ Instant building:</b> Type a thing on its own line, then add details below it. You can write <code>jiujitsu mat</code> and <code>color black</code> on separate lines, or even type <code>make a black jiujitsu mat</code>. Click <b>RUN &amp; BUILD</b> and your island updates immediately — no AI loading or extra apps.</div></section>
+<div class="hint"><b>▶ Manual run only:</b> Editing code never builds the island. Click <b>RUN &amp; BUILD</b> when you are ready. For a click action, add a line like <code> when clicked color red</code> under the thing you want to click.</div></section>
 <section class="card"><div class="head"><h3>🎨 Your living world</h3><span class="sub">🟢 YOUR PREVIEW</span></div><div class="stagewrap"><div class="stage" id="stage"><div class="sun"></div><div class="cloud" id="cloud">☁️</div><div class="cloud cloud2" id="cloud2">☁️</div><div class="stars">✦　✧　✦　　✧　✦</div><div class="rainfx"></div><div class="sea"></div><div class="ground" id="ground"><div class="islandtitle">My Happy Island</div><span class="sprite">🌴</span><span class="sprite">🌺</span><div class="thing"><div class="face">🧚</div><b>Sky</b><small>can fly</small></div><div class="thing"><div class="face">🐰</div><b>Berry</b><small>can hop</small></div></div></div><div class="previewfoot"><span id="worldCount">1 island · 2 friends</span><span id="worldWeather">☀️ Sunny day</span></div></div></section></div>
 <div class="below"><section class="card mini"><h3>💡 Pick a starting idea</h3><div class="samples"><button class="sample" data-sample="rainbow">🌈 Rainbow island</button><button class="sample" data-sample="dino">🦖 Dino land</button><button class="sample" data-sample="ocean">🐬 Ocean world</button><button class="sample" data-sample="space">🚀 Space island</button><button class="sample" data-sample="candy">🍭 Candy land</button></div></section>
 <section class="card mini"><h3>📖 Little language guide</h3><div class="guide"><div><code>island Rainbow Bay</code><span>Make your island</span></div><div><code>character Luna</code><span>Add a character</span></div><div><code>animal Bunny</code><span>Add an animal</span></div><div><code>tree Magic Tree</code><span>Grow a special tree</span></div><div><code> color purple</code><span>Choose a color</span></div><div><code> can fly</code><span>Give it an ability</span></div><div><code>weather sunny</code><span>Change the sky</span></div><div><code>flowers 12</code><span>Grow lots of flowers</span></div></div></section></div>
 <div class="foot">Coding Islands is your creative playground. There are no wrong ideas — just new things to try! 💚</div></main>
 <script>
+(()=>{
+"use strict";
+const $=id=>docum
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id),box=$("code"),status=$("status"),errors=$("errors"),ground=$("ground"),stage=$("stage");
@@ -29,7 +32,7 @@ space:"island Moon Base\n color purple\n weather night\n trees 2\n flowers 0\n\n
 candy:"island Candy Cloud\n color pink\n weather rainbow\n trees 4\n flowers 18\n\ncharacter Sugar\n color purple\n can dance\n\nanimal Gumdrop Bunny\n color pink\n can hop\n\nobject Lollipop\n color red"};
 const palette={pink:"#efb6d0",purple:"#c6afea",blue:"#9ec9e8",green:"#a8d58e",yellow:"#f0d887",orange:"#efb37b",red:"#eaa0a0",white:"#f7f5e9",brown:"#c49b75",turquoise:"#83d8cf",gold:"#f0cf73",black:"#7c8494"};
 const emojis={mat:"🥋",tree:"🌳",flower:"🌸",building:"🏠",house:"🏠",castle:"🏰",rocket:"🚀",boat:"⛵",ship:"🚢",car:"🚗",cloud:"☁️",star:"⭐",sun:"☀️",moon:"🌙",mountain:"⛰️",bridge:"🌉",fountain:"⛲",cake:"🎂",lollipop:"🍭",rainbow:"🌈",dinosaur:"🦖",dino:"🦖",bunny:"🐰",rabbit:"🐰",cat:"🐱",dog:"🐶",fox:"🦊",dolphin:"🐬",turtle:"🐢",bird:"🐦",fish:"🐠",dragon:"🐉",unicorn:"🦄",butterfly:"🦋",frog:"🐸",penguin:"🐧",panda:"🐼",bear:"🐻",horse:"🐴",bee:"🐝",character:"🧑",animal:"🐾",pet:"🐾",object:"✨"};
-let live=true,debounce=null;
+let debounce=null;
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function parse(source){
  const items=[],problems=[];let current=null,island=null;
@@ -69,6 +72,10 @@ function icon(item){
 }
 function ability(item){const out=[];Object.entries(item.props).forEach(([k,v])=>{if(k==="can")out.push("can "+v);else if(["fly","jump","swim","hop","run","sing","roar","dance","climb","talk"].includes(k))out.push("can "+k);});return out.slice(0,2).join(" · ")||item.props.size||item.type;}
 function number(v,fallback){const n=Number.parseInt(v,10);return Number.isFinite(n)&&n>=0?n:fallback;}
+function clickColor(value){
+ const match=String(value||"").match(/clicked\s+(?:color|clolor|colour)\s+(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\b/i);
+ return match?match[1].toLowerCase():null;
+}
 function render(){
  const r=parse(box.value);errors.innerHTML="";
  if(r.problems.length){r.problems.slice(0,8).forEach(p=>{const li=document.createElement("li");li.textContent="Line "+p.line+": "+p.message;errors.appendChild(li);});status.className="status bad";status.textContent="Almost there! Fix the note"+(r.problems.length>1?"s":"")+" below, then build again.";return false;}
@@ -81,10 +88,14 @@ function render(){
  const trees=number(p.trees,0),flowers=number(p.flowers,0),decor=[];
  for(let i=0;i<Math.min(trees,60);i++)decor.push('<span class="sprite" aria-label="tree">🌴</span>');
  for(let i=0;i<Math.min(flowers,60);i++)decor.push('<span class="sprite" aria-label="flower">🌺</span>');
- fixed.slice(0,120).forEach(x=>decor.push('<span class="sprite" title="'+esc(x.name)+'">'+icon(x)+'</span>'));
+ fixed.slice(0,120).forEach(x=>{const action=clickColor(x.props.when);decor.push('<span class="sprite" title="'+esc(x.name)+(action?' · click to change color':'')+'" '+(action?'data-click-color="'+action+'"':'')+' >'+icon(x)+'</span>');});
  const shades={black:"#222831",white:"#ffffff",red:"#ef7777",blue:"#78b9ed",green:"#80c99a",purple:"#b69ae8",pink:"#f3a9cf",yellow:"#f4d56e",orange:"#f3ad70",brown:"#a87955",gray:"#aab2bb",grey:"#aab2bb",turquoise:"#73d4ce"};
-  const cards=actors.slice(0,120).map(x=>{const c=(x.props.color||"").toLowerCase(),shade=shades[c],dark=["black","blue","purple","brown"].includes(c),style=shade?' style="background:'+shade+';color:'+(dark?"white":"#18384a")+'"':"";return '<div class="thing"'+style+'><div class="face">'+icon(x)+'</div><b>'+esc(x.name)+'</b><small>'+esc(ability(x))+'</small></div>';});
- ground.innerHTML='<div class="islandtitle">'+esc(island.name)+'</div>'+decor.join("")+cards.join("");
+  const cards=actors.slice(0,120).map(x=>{const c=(x.props.color||"").toLowerCase(),shade=shades[c],dark=["black","blue","purple","brown"].includes(c),style=shade?' style="background:'+shade+';color:'+(dark?"white":"#18384a")+'"':"",action=clickColor(x.props.when);return '<div class="thing" '+(action?'data-click-color="'+action+'"':"")+style+'><div class="face">'+icon(x)+'</div><b>'+esc(x.name)+'</b><small>'+esc(ability(x))+(action?' · click to change color':'')+'</small></div>';});
+ ground.innerHTML='<div class="islandtitle">'+esc(island.name)+(clickColor(p.when)?' · click to change color':'')+'</div>'+decor.join("")+cards.join("");
+ ground.querySelectorAll("[data-click-color]").forEach(el=>{const next=el.dataset.clickColor;el.style.cursor="pointer";el.addEventListener("click",event=>{event.stopPropagation();const shade=shades[next]||palette[next]||"#e9ce83";el.style.background=shade;el.style.color=["black","blue","purple","brown"].includes(next)?"white":"#18384a";});});
+ const islandClickColor=clickColor(p.when);
+ ground.style.cursor=islandClickColor?"pointer":"";
+ if(islandClickColor){ground.title="Click the island to change its color";ground.addEventListener("click",event=>{if(event.target.closest("[data-click-color],.thing,.sprite"))return;ground.style.background=shades[islandClickColor]||palette[islandClickColor]||"#e9ce83";});}
  $("worldCount").textContent="1 island · "+actors.length+" friends · "+(trees+fixed.filter(x=>x.type==="tree").length)+" trees · "+(flowers+fixed.filter(x=>x.type==="flower").length)+" flowers";
  $("worldWeather").textContent=weather.includes("night")?"🌙 Night sky":weather.includes("rain")||weather.includes("storm")?"🌧️ Rainy day":weather.includes("snow")?"❄️ Snowy day":weather.includes("rainbow")?"🌈 Rainbow sky":"☀️ Sunny day";
  status.className="status good";status.textContent="🎉 Your world is built! Change a line and see what happens.";return true;
@@ -137,6 +148,12 @@ function normaliseForInstantRun(source){
    }
    description=description.replace(/^(?:a|an|the)\s+/i,"").replace(/\s+(?:please|for me)$/i,"").trim();
    addThing("object",description||"New Creation",color,ability);
+   continue;
+  }
+  const clickEvent=line.match(/^when\s+(?:(?:w|i|you)\s+)?clicked\s+(?:color|clolor|colour)\s+(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\b/i);
+  if(clickEvent){
+   const rule=" when clicked color "+clickEvent[1].toLowerCase();
+   if(current==="island")islandProps.push(rule);else output.push(rule);
    continue;
   }
   const detail=line.match(/^(color|weather|trees|flowers|size|can)\s*(.*)$/i);
@@ -193,14 +210,13 @@ function runInstantly(){
 }
 function updateGutter(){ $("gutter").textContent=Array.from({length:box.value.split("\n").length},(_,i)=>i+1).join("\n");}
 function save(){try{localStorage.setItem("coding-islands-code",box.value);$("saveState").textContent="✓ Saved on this device";}catch(e){$("saveState").textContent="Ready to create";}}
-function changed(){updateGutter();save();if(live){clearTimeout(debounce);debounce=setTimeout(render,250);}}
+function changed(){updateGutter();save();status.className="status";status.textContent="Code changed. Press RUN & BUILD when you are ready.";}
 box.addEventListener("input",changed);box.addEventListener("scroll",()=>$("gutter").scrollTop=box.scrollTop);
 box.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();box.setRangeText(" ",box.selectionStart,box.selectionEnd,"end");changed();}if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();runInstantly();}});
-$("runBtn").onclick=runInstantly;$("resetBtn").onclick=()=>{box.value=START;changed();render();};
-$("ideaBtn").onclick=()=>{const keys=Object.keys(examples);let k=keys[Math.floor(Math.random()*keys.length)];if(examples[k]===box.value)k=keys[(keys.indexOf(k)+1)%keys.length];box.value=examples[k];changed();render();};
-document.querySelectorAll("[data-sample]").forEach(b=>b.onclick=()=>{box.value=examples[b.dataset.sample];changed();render();});
-$("liveBtn").onclick=()=>{live=!live;$("liveBtn").classList.toggle("active",live);$("liveBtn").setAttribute("aria-pressed",String(live));$("liveBtn").textContent=live?"● Live preview":"○ Live preview";if(live)render();};
+$("runBtn").onclick=runInstantly;$("resetBtn").onclick=()=>{box.value=START;changed();};
+$("ideaBtn").onclick=()=>{const keys=Object.keys(examples);let k=keys[Math.floor(Math.random()*keys.length)];if(examples[k]===box.value)k=keys[(keys.indexOf(k)+1)%keys.length];box.value=examples[k];changed();};
+document.querySelectorAll("[data-sample]").forEach(b=>b.onclick=()=>{box.value=examples[b.dataset.sample];changed();});
+
 $("downloadBtn").onclick=()=>{const blob=new Blob([box.value],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="my-coding-island.txt";a.click();URL.revokeObjectURL(url);status.className="status good";status.textContent="⬇ Your code file has been saved!";};
-try{box.value=localStorage.getItem("coding-islands-code")||START;}catch(e){box.value=START;}updateGutter();render();
+try{box.value=localStorage.getItem("coding-islands-code")||START;}catch(e){box.value=START;}updateGutter();
 })();
-</script></body></html>
