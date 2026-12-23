@@ -53,6 +53,7 @@ function parse(source){
    if(key==="can"&&!/^(fly|jump|swim|hop|run|sing|roar|dance|climb|talk)$/i.test(value)){problems.push({line:n,message:"That action is not supported yet. Try fly, jump, swim, hop, run, sing, roar, dance, climb, or talk."});return;}
    if(key==="color"&&!/^(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)$/i.test(value)){problems.push({line:n,message:"That color is not supported yet. Try red, blue, green, purple, pink, or yellow."});return;}
    if(key==="weather"&&!/^(sunny|night|rain|storm|snow|rainbow)$/i.test(value)){problems.push({line:n,message:"Weather can be sunny, night, rain, storm, snow, or rainbow."});return;}
+   if(key==="when"&&!/^clicked\s+(?:color|clolor|colour)\s+(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)$/i.test(value)){problems.push({line:n,message:"Use: when clicked color red (or another supported color)."});return;}
    if(["trees","flowers"].includes(key)&&(!/^\d+$/.test(value)||Number(value)>60)){problems.push({line:n,message:"Choose a number from 0 to 60."});return;}
    current.props[key]=value;return;
   }
