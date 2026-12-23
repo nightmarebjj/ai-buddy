@@ -57,6 +57,7 @@ function parse(source){
    if(key==="size"&&!/^(small|medium|big|huge)$/i.test(value)){problems.push({line:n,message:"Size must be small, medium, big, or huge."});return;}
    if(key==="position"){const coordinates=value.match(/^(\d{1,3})\s*[, ]\s*(\d{1,3})$/);if(!coordinates||Number(coordinates[1])>100||Number(coordinates[2])>100){problems.push({line:n,message:"Position uses two percentages from 0 to 100, like position 25,60."});return;}current.props.position=Number(coordinates[1])+","+Number(coordinates[2]);return;}
    if(key==="theme"&&!/^(forest|jungle|ocean|underwater|desert|space|galaxy|volcano|lava|candy|city|beach|coast|mountain|hills|winter|arctic|snowy)$/i.test(value)){problems.push({line:n,message:"Choose a theme like forest, ocean, desert, space, volcano, candy, city, beach, mountain, or winter."});return;}
+   if(key==="icon"&&current.type==="island"){problems.push({line:n,message:"Put icon details under a thing, not on the world."});return;}
    if(key==="icon"&&!/^[a-z][a-z0-9-]{0,39}$/i.test(value)){problems.push({line:n,message:"Icon names use letters, numbers, and hyphens."});return;}
    if(key==="can"&&!/^(fly|jump|swim|hop|run|sing|roar|dance|climb|talk)$/i.test(value)){problems.push({line:n,message:"That action is not supported yet. Try fly, jump, swim, hop, run, sing, roar, dance, climb, or talk."});return;}
    if(key==="color"&&!/^(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)$/i.test(value)){problems.push({line:n,message:"That color is not supported yet. Try red, blue, green, purple, pink, or yellow."});return;}
@@ -393,7 +394,7 @@ function looksLikeNativeCode(source){
   return false;
  });
 }
-function cacheKey(source){return 'coding-islands-ai:v53:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function cacheKey(source){return 'coding-islands-ai:v54:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
 async function runInstantly(){
  const source=box.value;
  if(!source.trim()){status.className='status bad';status.textContent='Write an idea first, then press RUN!';box.focus();return;}
