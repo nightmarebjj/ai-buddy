@@ -223,7 +223,7 @@ function normaliseForInstantRun(source){
   out.push(type+" "+titleWords(value));current="thing";
   if(color)out.push(" color "+color);
   if(size)out.push(" size "+size);
-  if(ability)out.push(" can "+ability);
+  abilities.forEach(action=>out.push(" can "+action));
   made=true;
  };
  for(let line of rows){
