@@ -136,7 +136,7 @@ Return only the structured data requested by the schema. Never return HTML, CSS,
 
 function cleanGeneratedName(value,fallback){
  if(typeof value!=="string")return fallback;
- const safe=value.replace(/[\\r\\n\\t<>]/g," ").replace(/\\s+/g," ").trim().slice(0,48);
+ const safe=value.replace(/[\r\n\t<>]/g," ").replace(/\s+/g," ").trim().slice(0,48);
  return safe||fallback;
 }
 function planToIslandCode(plan){
@@ -158,7 +158,7 @@ function planToIslandCode(plan){
   if(["small","medium","big"].includes(thing.size))lines.push(" size "+thing.size);
   (Array.isArray(thing.abilities)?thing.abilities:[]).filter(a=>allowedAbilities.includes(a)).slice(0,5).forEach(a=>lines.push(" can "+a));
  });
- return lines.join("\\n");
+ return lines.join("\n");
 }
 async function buildWithLocalAI(){
  const button=$("runBtn");
@@ -180,7 +180,7 @@ async function buildWithLocalAI(){
     model:OLLAMA_MODEL,
     messages:[
      {role:"system",content:OLLAMA_SYSTEM_PROMPT},
-     {role:"user",content:"Turn this into one Coding Islands world plan:\\n\\n"+userCode}
+     {role:"user",content:"Turn this into one Coding Islands world plan:\n\n"+userCode}
     ],
     format:islandPlanSchema,
     stream:false,
