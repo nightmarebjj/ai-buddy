@@ -84,7 +84,7 @@ function parse(source){
   if(Object.keys(implicitScene.props).length||items.length)items.unshift(implicitScene);
  }
  if(!items.length)problems.push({line:1,message:"Describe something to put in your world."});
- if(items.filter(item=>item!==island).length>120)problems.push({line:source.split("\\n").length,message:"This build can contain up to 120 individual things. Split a larger creation into smaller builds."});
+ if(items.filter(item=>item!==island).length>120)problems.push({line:source.split("\n").length,message:"This build can contain up to 120 individual things. Split a larger creation into smaller builds."});
  return {items,problems,island};
 }
 function icon(item){
