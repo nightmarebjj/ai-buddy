@@ -130,7 +130,7 @@ function normaliseForInstantRun(source){
  for(let line of rows){
   line=line.replace(/^#+\s*/,"").trim();
   if(!line||line.startsWith("//"))continue;
-  if(/^no\s+words\s+(?:on|in)\s+(?:the\s+)?mat$/i.test(line))continue;
+  if(/^no\s+words\s+(?:on|in)\s+(?:the\s+)?(?:mat|island)$/i.test(line)){output.push(line);current="island";continue;}
   if(/^island\s+.+$/i.test(line)){
    output.push(line);current="island";seenIsland=true;continue;
   }
