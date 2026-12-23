@@ -92,6 +92,8 @@ for (const source of [
   "make a dragon with wings",
   "make a dragon in a castle",
   "make a rainbow island",
+  "make a dog and 13 cats",
+  "make a dog and 0 cats",
   "make a dragon at the top left",
   "put the tree left of the castle"
 ]) {
@@ -127,4 +129,4 @@ for (const action of ["fly", "jump", "swim", "hop", "run", "sing", "roar", "danc
 }
 assert.ok(html.includes(".thing:focus-visible,.sprite:focus-visible,.shape3d:focus-visible"), "keyboard focus is visible");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 50} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 52} checks.`);
