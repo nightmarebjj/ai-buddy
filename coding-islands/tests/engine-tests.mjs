@@ -147,6 +147,11 @@ assert.equal(engine.parse("animal Rex\n icon dragon").items.at(-1).props.icon, "
 assert.equal(engine.looksLikeNativeCode("animal Rex\\n icon dragon"), true);
 assert.ok(engine.normaliseForInstantRun("make a blue dragon named Rex").includes(" icon dragon"), "named objects preserve their visual kind");
 assert.ok(script.includes("item.props.icon||item.name"), "renderer uses the preserved visual kind");
+const iconStart = script.indexOf("const emojis=");
+const iconEnd = script.indexOf("function parse(source)", iconStart);
+const renderIcon = new Function(script.slice(iconStart, iconEnd) + "return icon;")();
+assert.equal(renderIcon({ type: "animal", name: "Rex", props: { icon: "dragon" } }), "🐉");
+assert.equal(renderIcon({ type: "object", name: "Bob", props: { icon: "ball" } }), "⚽");
 assert.equal(engine.itemPositionStyle({ props: { position: "25,60" } }), "position:absolute;left:25%;top:60%;");
 assert.equal(engine.itemPositionStyle({ props: { position: "120,60" } }), "");
 assert.equal(engine.looksLikeNativeCode("animal Dragon\n when clicked change color to blue"), true);
@@ -193,4 +198,4 @@ assert.ok(script.includes("themeGround[groundTheme]"), "scene themes tint the pl
 assert.ok(script.includes('weather==="night"?"space":weather==="snow"?"winter"'), "night and snow weather also tint the playable ground");
 assert.ok(script.includes("sceneTheme.includes(key)"), "named worlds infer their ground theme");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 113} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 115} checks.`);
