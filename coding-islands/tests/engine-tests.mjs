@@ -43,6 +43,7 @@ const parserCases = [
   ["click turn color", "animal Dragon\n when clicked turn red", true],
   ["invalid click color", "animal Dragon\n when clicked change color to ultraviolet", false],
   ["multiple abilities", "animal Dragon\n can fly\n can jump", true],
+  ["capitalized ability", "animal Tiger\n can Fly", true],
   ["position", "animal Dragon\n position 25,60", true],
   ["scene theme", " theme forest\nanimal Dragon", true],
   ["theme-only scene", " theme space", true],
@@ -128,6 +129,7 @@ for (const source of [
 assert.equal(engine.normaliseForInstantRun("make 0 dogs"), null);
 assert.equal(engine.normaliseForInstantRun("make 13 dogs"), null);
 assert.equal(engine.parse("animal Dragon\n position 25,60").items.at(-1).props.position, "25,60");
+assert.equal(engine.parse("animal Tiger\\n can Fly").items.at(-1).props.can[0], "fly");
 assert.equal(engine.itemPositionStyle({ props: { position: "25,60" } }), "position:absolute;left:25%;top:60%;");
 assert.equal(engine.itemPositionStyle({ props: { position: "120,60" } }), "");
 assert.equal(engine.looksLikeNativeCode("animal Dragon\n when clicked change color to blue"), true);
@@ -171,4 +173,4 @@ assert.ok(script.includes('size==="huge"?1.6'), "3D shapes support huge size");
 assert.ok(script.includes("themeGround[groundTheme]"), "scene themes tint the playable ground");
 assert.ok(script.includes("sceneTheme.includes(key)"), "named worlds infer their ground theme");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 92} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 93} checks.`);
