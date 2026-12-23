@@ -350,14 +350,14 @@ async function checkLocalAI(){
 }
 function updateGutter(){ $("gutter").textContent=Array.from({length:box.value.split("\n").length},(_,i)=>i+1).join("\n");}
 function save(){try{localStorage.setItem("coding-islands-code",box.value);$("saveState").textContent="✓ Saved on this device";}catch(e){$("saveState").textContent="Ready to create";}}
-function changed(){updateGutter();save();status.className="status";status.textContent="Code changed. Press RUN & BUILD when you are ready.";}
+function changed(){updateGutter();save();status.className="status";status.textContent="Your idea changed. Press RUN & BUILD when you are ready.";}
 box.addEventListener("input",changed);box.addEventListener("scroll",()=>$("gutter").scrollTop=box.scrollTop);
 box.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();box.setRangeText(" ",box.selectionStart,box.selectionEnd,"end");changed();}if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();runInstantly();}});
 $("runBtn").onclick=runInstantly;$("cancelBtn").onclick=()=>{if(activeBuildController)activeBuildController.abort();};$("resetBtn").onclick=()=>{box.value=START;changed();};
 $("ideaBtn").onclick=()=>{const keys=Object.keys(examples);let k=keys[Math.floor(Math.random()*keys.length)];if(examples[k]===box.value)k=keys[(keys.indexOf(k)+1)%keys.length];box.value=examples[k];changed();};
 document.querySelectorAll("[data-sample]").forEach(b=>b.onclick=()=>{box.value=examples[b.dataset.sample];changed();});
 
-$("downloadBtn").onclick=()=>{const blob=new Blob([box.value],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="my-coding-island.txt";a.click();URL.revokeObjectURL(url);status.className="status good";status.textContent="⬇ Your code file has been saved!";};
+$("downloadBtn").onclick=()=>{const blob=new Blob([box.value],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="my-game-idea.txt";a.click();URL.revokeObjectURL(url);status.className="status good";status.textContent="⬇ Your code file has been saved!";};
 try{box.value=localStorage.getItem("coding-islands-code")||START;}catch(e){box.value=START;}updateGutter();checkLocalAI();
 })();
 </script></body></html>
