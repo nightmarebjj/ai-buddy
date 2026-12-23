@@ -216,7 +216,7 @@ assert.ok(html.includes('block:"🧱"') && html.includes('planet:"🪐"'), "comm
 assert.ok(html.includes('goal:"🥅"') && html.includes('skateboard:"🛹"'), "sports props have matching icons");
 assert.ok(script.includes('size==="huge"?1.6'), "3D shapes support huge size");
 assert.ok(script.includes("themeGround[groundTheme]"), "scene themes tint the playable ground");
-assert.ok(script.includes('weather==="night"?"space":weather==="snow"?"winter"'), "night and snow weather also tint the playable ground");
+assert.ok(script.includes('weather==="snow"?"winter":Object.keys(themeGround)') && script.includes('weather==="night"?"space"'), "night and snow weather also tint the playable ground");
 assert.ok(script.includes("sceneTheme.includes(key)"), "named worlds infer their ground theme");
 
 console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 130} checks.`);
