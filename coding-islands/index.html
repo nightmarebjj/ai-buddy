@@ -132,6 +132,7 @@ function normaliseForInstantRun(source){
   if(/\b(mat|jiu.?jitsu|dojo|gym)\b/.test(n))return "object";
   if(/\b(dragon|dinosaur|dino|tiger|lion|bear|bunny|rabbit|cat|dog|fox|wolf|dolphin|turtle|shark|whale|elephant|monkey|bird|fish|frog|penguin|panda|horse|unicorn|monster|alien|robot|butterfly)\b/.test(n))return "animal";
   if(/\b(person|girl|boy|man|woman|character|princess|knight|ninja|pirate|astronaut|wizard|fairy|mermaid|superhero)\b/.test(n))return "character";
+  if(/\b(cube|sphere|cylinder|cone|pyramid|torus|diamond|prism|capsule|ring)\b/.test(n))return "3d";
   if(/\b(tree|palm|oak|pine)\b/.test(n))return "tree";
   if(/\b(flower|rose|tulip|sunflower)\b/.test(n))return "flower";
   if(/\b(house|home|castle|school|hospital|building|tower|lighthouse|dojo)\b/.test(n))return "building";
