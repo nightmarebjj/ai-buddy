@@ -349,7 +349,8 @@ function removeUnrequestedWorld(code,source){
 async function compileWithAI(source){
  let messages=[{role:"system",content:AI_SYSTEM},{role:"user",content:"Turn this into a Coding Islands world.\n\n"+source}];
  for(let attempt=0;attempt<3;attempt++){
-  const generated=await askLocalAI(messages);
+  const generatedRaw=await askLocalAI(messages);
+  const generated=removeUnrequestedWorld(generatedRaw,source);
   const checked=parse(generated);
   if(!checked.problems.length&&checked.island)return {code:generated,attempts:attempt+1};
   const notes=checked.problems.map(p=>"Line "+p.line+": "+p.message).join("\n")||"The result needs at least one thing or scene detail.";
