@@ -150,6 +150,8 @@ assert.equal(engine.parse("animal Tiger\n can Fly").items.at(-1).props.can[0], "
 assert.equal(engine.parse("animal Rex\n icon dragon").items.at(-1).props.icon, "dragon");
 assert.equal(engine.looksLikeNativeCode("animal Rex\\n icon dragon"), true);
 assert.ok(engine.normaliseForInstantRun("make a blue dragon named Rex").includes(" icon dragon"), "named objects preserve their visual kind");
+assert.ok(engine.normaliseForInstantRun("make a red cube named Ruby").includes(" icon cube"), "named 3D shapes preserve their geometry");
+assert.ok(script.includes("shapeKind(item.props.icon||item.name)"), "3D renderer uses the preserved geometry");
 assert.ok(script.includes("item.props.icon||item.name"), "renderer uses the preserved visual kind");
 const emojiStart = script.indexOf("const emojis=");
 const emojiEnd = script.indexOf("};", emojiStart) + 2;
@@ -208,4 +210,4 @@ assert.ok(script.includes("themeGround[groundTheme]"), "scene themes tint the pl
 assert.ok(script.includes('weather==="night"?"space":weather==="snow"?"winter"'), "night and snow weather also tint the playable ground");
 assert.ok(script.includes("sceneTheme.includes(key)"), "named worlds infer their ground theme");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 120} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 122} checks.`);
