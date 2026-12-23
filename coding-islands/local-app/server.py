@@ -110,7 +110,7 @@ class Handler(BaseHTTPRequestHandler):
             if messages and messages[-1].get("role") == "user":
                 content = messages[-1].get("content", "")
                 if "/no_think" not in content:
-                    messages[-1]["content"] = content + "\\n/no_think"
+                    messages[-1]["content"] = content + "\n/no_think"
             body = json.dumps(parsed, ensure_ascii=False).encode("utf-8")
         except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
             return self.send_json(400, {"error": "Invalid JSON request."})
