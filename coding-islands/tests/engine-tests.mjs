@@ -41,6 +41,7 @@ const parserCases = [
   ["multiple abilities", "animal Dragon\n can fly\n can jump", true],
   ["position", "animal Dragon\n position 25,60", true],
   ["scene theme", " theme forest\nanimal Dragon", true],
+  ["invalid theme", " theme underwater-cave\nanimal Dragon", false],
   ["bad position", "animal Dragon\n position 120,50", false],
   ["position without coordinates", "animal Dragon\n position 50", false],
   ["more than 120 things", Array.from({ length: 121 }, (_, index) => "animal Dog" + index).join("\n"), false]
@@ -128,6 +129,7 @@ const aiSystem = new Function(script.slice(promptStart, promptEnd) + ";return AI
 assert.ok(aiSystem.includes("Do NOT require an island declaration"), "AI does not force islands");
 assert.ok(aiSystem.includes("left=20,50; center=50,50; right=80,50"), "AI understands spatial positions");
 assert.ok(aiSystem.includes("no more than 120 individual things"), "AI knows the object limit");
+assert.ok(script.includes("island.name,p.theme"), "scene themes reach the backdrop renderer");
 assert.ok(script.includes("num_predict:1000"), "AI output budget is capped for speed");
 assert.ok(script.includes("for(let attempt=0;attempt<2;attempt++)"), "AI repair loop is limited to two passes");
 for (const action of ["fly", "jump", "swim", "hop", "run", "sing", "roar", "dance", "climb", "talk"]) {
@@ -136,4 +138,4 @@ for (const action of ["fly", "jump", "swim", "hop", "run", "sing", "roar", "danc
 }
 assert.ok(html.includes(".thing:focus-visible,.sprite:focus-visible,.shape3d:focus-visible"), "keyboard focus is visible");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 58} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 60} checks.`);
