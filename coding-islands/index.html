@@ -88,8 +88,8 @@ function parse(source){
 function icon(item){
  const name=item.name.toLowerCase();
  if(item.type==="character"){for(const key of ["princess","knight","ninja","pirate","astronaut","wizard","fairy","mermaid","superhero","robot"])if(name.includes(key))return emojis[key];return "🧑";}
- if(item.type==="tree")return "🌳";
- if(item.type==="flower")return "🌸";
+ if(item.type==="tree"){for(const key of ["palm","cactus"])if(name.includes(key))return emojis[key];return "🌳";}
+ if(item.type==="flower"){for(const key of ["rose","tulip","sunflower"])if(name.includes(key))return emojis[key];return "🌸";}
  if(item.type==="animal"||item.type==="pet"){
   for(const key of ["dinosaur","dino","rex","bunny","rabbit","cat","dog","fox","dolphin","turtle","bird","fish","dragon","unicorn","butterfly","frog","penguin","panda","bear","horse","bee"])if(name.includes(key))return emojis[key];
   return "🐾";
