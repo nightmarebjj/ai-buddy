@@ -416,7 +416,7 @@ async function checkLocalAI(){
   const info=await response.json();
   if(info.ok&&info.modelInstalled){badge.textContent="● Local AI ready";badge.classList.add("active");}
   else{badge.textContent="● Start local AI";badge.classList.remove("active");}
- }catch(e){badge.textContent="● Local AI version required";badge.classList.remove("active");}
+ }catch(e){badge.textContent="● Open local app for AI";badge.classList.remove("active");}
 }
 function updateGutter(){ $("gutter").textContent=Array.from({length:box.value.split("\n").length},(_,i)=>i+1).join("\n");}
 function save(){try{localStorage.setItem("coding-islands-code",box.value);$("saveState").textContent="✓ Saved on this device";}catch(e){$("saveState").textContent="Ready to create";}}
