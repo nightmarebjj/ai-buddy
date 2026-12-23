@@ -46,6 +46,7 @@ const parserCases = [
   ["capitalized ability", "animal Tiger\n can Fly", true],
   ["position", "animal Dragon\n position 25,60", true],
   ["scene theme", " theme forest\nanimal Dragon", true],
+  ["icon detail", "animal Rex\n icon dragon", true],
   ["theme-only scene", " theme space", true],
   ["invalid theme", " theme underwater-cave\nanimal Dragon", false],
   ["bad position", "animal Dragon\n position 120,50", false],
@@ -142,6 +143,10 @@ assert.equal(engine.normaliseForInstantRun("make 0 dogs"), null);
 assert.equal(engine.normaliseForInstantRun("make 13 dogs"), null);
 assert.equal(engine.parse("animal Dragon\n position 25,60").items.at(-1).props.position, "25,60");
 assert.equal(engine.parse("animal Tiger\n can Fly").items.at(-1).props.can[0], "fly");
+assert.equal(engine.parse("animal Rex\\n icon dragon").items.at(-1).props.icon, "dragon");
+assert.equal(engine.looksLikeNativeCode("animal Rex\\n icon dragon"), true);
+assert.ok(engine.normaliseForInstantRun("make a blue dragon named Rex").includes(" icon dragon"), "named objects preserve their visual kind");
+assert.ok(script.includes("item.props.icon||item.name"), "renderer uses the preserved visual kind");
 assert.equal(engine.itemPositionStyle({ props: { position: "25,60" } }), "position:absolute;left:25%;top:60%;");
 assert.equal(engine.itemPositionStyle({ props: { position: "120,60" } }), "");
 assert.equal(engine.looksLikeNativeCode("animal Dragon\n when clicked change color to blue"), true);
@@ -188,4 +193,4 @@ assert.ok(script.includes("themeGround[groundTheme]"), "scene themes tint the pl
 assert.ok(script.includes('weather==="night"?"space":weather==="snow"?"winter"'), "night and snow weather also tint the playable ground");
 assert.ok(script.includes("sceneTheme.includes(key)"), "named worlds infer their ground theme");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 108} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 113} checks.`);
