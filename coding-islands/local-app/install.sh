@@ -63,7 +63,12 @@ EOF
 chmod 644 "$APP_FILE" "$DESKTOP_DIR/coding-islands.desktop"
 
 systemctl --user daemon-reload
-systemctl --user enable --now coding-islands.service
+systemctl --user enable coding-islands.service
+if systemctl --user is-active --quiet coding-islands.service; then
+  systemctl --user restart coding-islands.service
+else
+  systemctl --user start coding-islands.service
+fi
 
 echo
 echo "Coding Islands is installed and will start automatically when you log in."
