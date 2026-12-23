@@ -14,7 +14,7 @@ The installer downloads the current Coding Islands page and local proxy, install
 
 The service binds only to 127.0.0.1:8765 and forwards /api/chat to Ollama on 127.0.0.1:11434. It does not expose either service to the local network or Internet.
 
-When online, the local helper automatically checks the trusted GitHub project for the newest game page at startup and periodically while running. It keeps the last good local page if GitHub is unavailable, so the app still opens offline.
+When online, the local helper automatically checks the trusted GitHub project for the newest game page at startup and when you reopen or refresh the page (at most once a minute). It keeps the last good local page if GitHub is unavailable, so the app still opens offline.
 
 Open http://127.0.0.1:8765/ or launch Coding Islands from the Ubuntu applications menu. The helper starts automatically at login. Liyana does not need the Terminal.
 
