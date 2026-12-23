@@ -230,12 +230,12 @@ function normaliseForInstantRun(source){
  };
  const add=(name,forcedType)=>{
   let value=name.replace(/\s+/g," ").replace(/^(?:a|an|the)\s+/i,"").replace(/[.,!?;:]+$/,"").trim();
-  const namedScene=value.match(/^(island|world|scene)\s+(?:called|named)\s+(.+)$/i);
-  if(namedScene){const sceneType=namedScene[1].toLowerCase();out.unshift(sceneType+" "+titleWords(namedScene[2]));current="island";if(color)out.push(" color "+color);if(size)out.push(" size "+size);abilities.forEach(action=>out.push(" can "+action));made=true;return;}
   const named=value.match(/^(character|person|girl|boy|man|woman|animal|pet|object|tree|flower|building|vehicle|decoration|car|truck|bus|train|plane|airplane|boat|ship|rocket|helicopter|bicycle|bike|submarine|tractor|motorcycle|house|home|castle|school|hospital|tower|lighthouse|dojo|gym|arena|stadium|library|restaurant|store|shop|bridge|dragon|dinosaur|dino|tiger|lion|bear|bunny|rabbit|cat|dog|fox|wolf|dolphin|turtle|shark|whale|elephant|monkey|bird|fish|frog|penguin|panda|horse|unicorn|monster|alien|butterfly|robot)\s+(?:named|called)\s+(.+)$/i);
   if(named){const label=named[1].toLowerCase();forcedType=forcedType||(["character","person","girl","boy","man","woman"].includes(label)?"character":label==="animal"?"animal":label==="pet"?"pet":typeFor(label));value=named[2].trim();}
   if(!value)return;
   let color=null,abilities=[],size=null;
+  const namedScene=value.match(/^(island|world|scene)\s+(?:called|named)\s+(.+)$/i);
+  if(namedScene){const sceneType=namedScene[1].toLowerCase();out.unshift(sceneType+" "+titleWords(namedScene[2]));current="island";if(color)out.push(" color "+color);if(size)out.push(" size "+size);abilities.forEach(action=>out.push(" can "+action));made=true;return;}
   const colorMatch=value.match(/\b(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\b/i);
   if(colorMatch){color=colorMatch[1].toLowerCase();value=value.replace(colorMatch[0]," ").replace(/\bcolou?r\b/ig," ").replace(/\s+/g," ").trim();}
   const sizeMatch=value.match(/\b(giant|huge|enormous|big|large|tiny|little|small)\b/i);
