@@ -233,7 +233,7 @@ function normaliseForInstantRun(source){
   if(/^(?:island|world|scene)\s+/i.test(line)){out.unshift(line.replace(/^(world|scene)\s+/i,"island "));current="island";continue;}
   const explicit=line.match(/^(character|animal|pet|object|tree|flower|building|vehicle|decoration|3d)\s+(.+)$/i);
   if(explicit){out.push(explicit[1].toLowerCase()+" "+explicit[2]);current="thing";made=true;continue;}
-  const click=line.match(/^(?:when\s+)?(?:i\s+|you\s+)?(?:click|tap|press|clicked)\s+(?:it\s+)?(?:to\s+)?(?:change\s+)?(?:the\s+)?color\s+(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)$/i);
+  const click=line.match(/^(?:when\s+)?(?:i\s+|you\s+|w\s+)?(?:click|tap|press|clicked)\s+(?:it\s+)?(?:to\s+)?(?:change\s+)?(?:the\s+)?(?:color|clolor|colour)\s+(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)$/i);
   if(click){out.push(" when clicked color "+click[1].toLowerCase());continue;}
   const count=line.match(/^(?:add|make|grow)?\s*(\d+)\s+(trees|flowers)\b/i);
   if(count){out.unshift(" "+count[2].toLowerCase()+" "+Math.min(60,Number(count[1])));made=true;continue;}
