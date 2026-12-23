@@ -75,8 +75,8 @@ function clickColor(value){
  const match=String(value||"").match(/clicked\s+(?:color|clolor|colour)\s+(black|white|red|blue|green|purple|pink|yellow|orange|brown|gray|grey|turquoise|gold)\b/i);
  return match?match[1].toLowerCase():null;
 }
-function render(){
- const r=parse(box.value);errors.innerHTML="";
+function render(source=box.value){
+ const r=parse(source);errors.innerHTML="";
  if(r.problems.length){r.problems.slice(0,8).forEach(p=>{const li=document.createElement("li");li.textContent="Line "+p.line+": "+p.message;errors.appendChild(li);});status.className="status bad";status.textContent="Almost there! Fix the note"+(r.problems.length>1?"s":"")+" below, then build again.";return false;}
  const island=r.island,p=island.props,color=(p.color||"").toLowerCase(),weather=(p.weather||"sunny").toLowerCase();
  const isMat=/\b(mat|jiu.?jitsu)\b/i.test(island.name);
@@ -205,9 +205,8 @@ function runInstantly(){
   status.textContent="Write something first, then press RUN!";
   box.focus();return;
  }
- box.value=cleaned;
- updateGutter();save();clearTimeout(debounce);
- const built=render();
+ clearTimeout(debounce);
+ const built=render(cleaned);
  if(built){
   status.className="status good";
   status.textContent="⚡ Built instantly! Your code ran right in Coding Islands.";
