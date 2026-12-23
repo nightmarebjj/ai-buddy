@@ -7,7 +7,7 @@
 <main><div class="welcome"><div><h2>Welcome, island creator! 👋</h2><p>Write a few easy lines and watch your own little world appear.</p></div><div class="pill">✨ Your imagination is the limit</div></div>
 <div class="layout">
 <section class="card"><div class="head"><h3>✏️ Your code studio</h3><span class="sub" id="saveState">Ready to create</span></div>
-<div class="tools"><span class="tool active">● Manual run</span><button class="tool" id="downloadBtn">⬇ Save code</button></div>
+<div class="tools"><span class="tool active">● AI run</span><span class="tool" id="aiState">Checking local AI…</span><button class="tool" id="downloadBtn">⬇ Save code</button></div>
 <div class="editorbox"><div class="gutter" id="gutter">1</div><textarea class="code" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Write your Coding Islands code"></textarea></div>
 <div class="actions"><button class="primary" id="runBtn">▶ RUN &amp; BUILD</button><button class="secondary" id="resetBtn">↺ Start over</button><button class="gold" id="ideaBtn">✨ Surprise me</button></div>
 <div class="status" id="status" role="status" aria-live="polite">Your island is waiting for its first idea!</div><ul class="errors" id="errors"></ul>
@@ -203,19 +203,75 @@ function normaliseForInstantRun(source){
  if(headerIndex>=0&&islandProps.length)output.splice(headerIndex+1,0,...islandProps);
  return output.join("\n");
 }
-function runInstantly(){
- const cleaned=normaliseForInstantRun(box.value);
- if(!cleaned){
-  status.className="status bad";
-  status.textContent="Write something first, then press RUN!";
-  box.focus();return;
+const AI_MODEL="qwen3:4b-instruct";
+const AI_SYSTEM=`You are the compiler for Coding Islands, a safe creative game for children.
+Convert the child's request into valid Coding Islands DSL. Understand natural language, typos, shorthand and existing DSL. Do not explain anything.
+Return ONLY a JSON object: {"code":"..."}.
+Rules:
+- Output exactly one island declaration first: island <short descriptive name>.
+- Put each detail on its own line with exactly ONE leading space.
+- Put every object declaration at the left edge: character <name>, animal <name>, pet <name>, object <name>, tree <name>, flower <name>, building <name>, vehicle <name>, decoration <name>, or 3d <shape>.
+- Supported detail examples: color blue, size big, can fly, when clicked color red, trees 4, flowers 8, weather sunny.
+- A 3D island request describes the island, not a tiny object. Convert "3d island jiujitsu mat" to "island jiujitsu mat".
+- "no words on the mat/island" must be the unindented line "no words on the mat" or "no words on island". Do not create a text object or label.
+- For a Jiu-Jitsu mat, use an island named "jiujitsu mat". The island itself is the mat.
+- Never invent random decorations, labels, objects or text. Only create what the child asks for.
+- Use simple colors and object names. No HTML, JavaScript, CSS, markdown fences or executable code.
+- Preserve all requested interactions. If asked to turn red when clicked, add " when clicked color red" under the correct thing.
+- Only one island. Put friends and other objects on that island.
+- Keep output concise. If the child asks for something unclear, make the safest reasonable interpretation.`;
+async function askLocalAI(messages){
+ const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:AI_MODEL,stream:false,format:"json",options:{temperature:0.1,num_predict:1400},messages})});
+ let payload={};try{payload=await response.json();}catch(e){}
+ if(!response.ok)throw new Error(payload.error||("Local AI request failed ("+response.status+")."));
+ const content=payload.message&&payload.message.content;
+ if(typeof content!=="string"||!content.trim())throw new Error("The AI returned an empty answer. Try again.");
+ let result;
+ try{result=JSON.parse(content);}catch(e){throw new Error("The AI reply was not valid JSON. Press RUN & BUILD to try again.");}
+ if(!result||typeof result.code!=="string"||!result.code.trim())throw new Error("The AI did not return buildable game instructions.");
+ return result.code.trim();
+}
+async function compileWithAI(source){
+ let messages=[{role:"system",content:AI_SYSTEM},{role:"user",content:"Turn this into a Coding Islands world.\n\n"+source}];
+ for(let attempt=0;attempt<3;attempt++){
+  const generated=await askLocalAI(messages);
+  const checked=parse(generated);
+  if(!checked.problems.length&&checked.island)return {code:generated,attempts:attempt+1};
+  const notes=checked.problems.map(p=>"Line "+p.line+": "+p.message).join("\n")||"The result needs one island.";
+  messages=[{role:"system",content:AI_SYSTEM},{role:"user",content:"Fix this generated Coding Islands code. Keep the child's original intention.\n\nGenerated code:\n"+generated+"\n\nValidator notes:\n"+notes+"\n\nReturn corrected JSON only."}];
  }
- clearTimeout(debounce);
- const built=render(cleaned);
- if(built){
+ throw new Error("I couldn't make safe game instructions from that yet. Try describing what you want in a simpler way.");
+}
+async function runInstantly(){
+ const source=box.value;
+ if(!source.trim()){
+  status.className="status bad";status.textContent="Write an idea first, then press RUN!";box.focus();return;
+ }
+ const button=$("runBtn");button.disabled=true;button.textContent="✨ AI IS BUILDING…";
+ status.className="status";status.textContent="Sending your idea to the local AI…";
+ try{
+  const result=await compileWithAI(source);
+  const built=render(result.code);
+  if(!built)throw new Error("The game engine couldn't build the AI result. Your original code is safe—try again.");
   status.className="status good";
-  status.textContent="⚡ Built instantly! Your code ran right in Coding Islands.";
+  status.textContent="✨ AI understood your idea and built it!"+(result.attempts>1?" (It corrected its instructions first.)":"");
+ }catch(error){
+  status.className="status bad";
+  const message=String(error&&error.message||error);
+  status.textContent=message.includes("Failed to fetch")||message.includes("404")||message.includes("Not found")?"Local AI isn't connected on this page. Open Coding Islands at http://127.0.0.1:8765/ to use the AI on this computer.":message;
+ }finally{
+  button.disabled=false;button.textContent="▶ RUN & BUILD";
  }
+}
+async function checkLocalAI(){
+ const badge=$("aiState");
+ try{
+  const response=await fetch("/health",{cache:"no-store"});
+  if(!response.ok)throw new Error("not local");
+  const info=await response.json();
+  if(info.ok&&info.modelInstalled){badge.textContent="● Local AI ready";badge.classList.add("active");}
+  else{badge.textContent="● Start local AI";badge.classList.remove("active");}
+ }catch(e){badge.textContent="● Local AI version required";badge.classList.remove("active");}
 }
 function updateGutter(){ $("gutter").textContent=Array.from({length:box.value.split("\n").length},(_,i)=>i+1).join("\n");}
 function save(){try{localStorage.setItem("coding-islands-code",box.value);$("saveState").textContent="✓ Saved on this device";}catch(e){$("saveState").textContent="Ready to create";}}
@@ -227,6 +283,6 @@ $("ideaBtn").onclick=()=>{const keys=Object.keys(examples);let k=keys[Math.floor
 document.querySelectorAll("[data-sample]").forEach(b=>b.onclick=()=>{box.value=examples[b.dataset.sample];changed();});
 
 $("downloadBtn").onclick=()=>{const blob=new Blob([box.value],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="my-coding-island.txt";a.click();URL.revokeObjectURL(url);status.className="status good";status.textContent="⬇ Your code file has been saved!";};
-try{box.value=localStorage.getItem("coding-islands-code")||START;}catch(e){box.value=START;}updateGutter();
+try{box.value=localStorage.getItem("coding-islands-code")||START;}catch(e){box.value=START;}updateGutter();checkLocalAI();
 })();
 </script></body></html>
