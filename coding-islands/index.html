@@ -28,7 +28,7 @@ ocean:"island Mermaid Bay\n color turquoise\n weather sunny\n trees 3\n flowers 
 space:"island Moon Base\n color purple\n weather night\n trees 2\n flowers 0\n\ncharacter Nova\n color blue\n can fly\n\nanimal Space Cat\n color white\n can jump\n\nobject Rocket\n color red",
 candy:"island Candy Cloud\n color pink\n weather rainbow\n trees 4\n flowers 18\n\ncharacter Sugar\n color purple\n can dance\n\nanimal Gumdrop Bunny\n color pink\n can hop\n\nobject Lollipop\n color red"};
 const palette={pink:"#efb6d0",purple:"#c6afea",blue:"#9ec9e8",green:"#a8d58e",yellow:"#f0d887",orange:"#efb37b",red:"#eaa0a0",white:"#f7f5e9",brown:"#c49b75",turquoise:"#83d8cf",gold:"#f0cf73",black:"#7c8494"};
-const emojis={tree:"🌳",flower:"🌸",building:"🏠",house:"🏠",castle:"🏰",rocket:"🚀",boat:"⛵",ship:"🚢",car:"🚗",cloud:"☁️",star:"⭐",sun:"☀️",moon:"🌙",mountain:"⛰️",bridge:"🌉",fountain:"⛲",cake:"🎂",lollipop:"🍭",rainbow:"🌈",dinosaur:"🦖",dino:"🦖",bunny:"🐰",rabbit:"🐰",cat:"🐱",dog:"🐶",fox:"🦊",dolphin:"🐬",turtle:"🐢",bird:"🐦",fish:"🐠",dragon:"🐉",unicorn:"🦄",butterfly:"🦋",frog:"🐸",penguin:"🐧",panda:"🐼",bear:"🐻",horse:"🐴",bee:"🐝",character:"🧑",animal:"🐾",pet:"🐾",object:"✨"};
+const emojis={mat:"🥋",tree:"🌳",flower:"🌸",building:"🏠",house:"🏠",castle:"🏰",rocket:"🚀",boat:"⛵",ship:"🚢",car:"🚗",cloud:"☁️",star:"⭐",sun:"☀️",moon:"🌙",mountain:"⛰️",bridge:"🌉",fountain:"⛲",cake:"🎂",lollipop:"🍭",rainbow:"🌈",dinosaur:"🦖",dino:"🦖",bunny:"🐰",rabbit:"🐰",cat:"🐱",dog:"🐶",fox:"🦊",dolphin:"🐬",turtle:"🐢",bird:"🐦",fish:"🐠",dragon:"🐉",unicorn:"🦄",butterfly:"🦋",frog:"🐸",penguin:"🐧",panda:"🐼",bear:"🐻",horse:"🐴",bee:"🐝",character:"🧑",animal:"🐾",pet:"🐾",object:"✨"};
 let live=true,debounce=null;
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function parse(source){
@@ -44,11 +44,13 @@ function parse(source){
    if(!m){problems.push({line:n,message:"Try a detail like color purple or can fly."});return;}
    current.props[m[1].toLowerCase()]=(m[2]||"yes").trim();return;
   }
-  const m=t.match(/^(island|character|animal|pet|object|tree|flower|building|vehicle|decoration)\s+(.+)$/i);
-  if(!m){problems.push({line:n,message:"Start a thing with island, character, animal, object, tree, or flower."});current=null;return;}
-  const type=m[1].toLowerCase();
+  let m=t.match(/^(island|character|animal|pet|object|tree|flower|building|vehicle|decoration)\s+(.+)$/i);
+  let type,name;
+  if(m){type=m[1].toLowerCase();name=m[2].trim();}
+  else if(/^[a-z][\w-]*(?:\s+[\w-]+)+$/i.test(t)){type="object";name=t;}
+  else{problems.push({line:n,message:"Give your thing a name, like jiujitsu mat, or start with island, character, animal, object, tree, or flower."});current=null;return;}
   if(type==="island"&&island){problems.push({line:n,message:"This version builds one island at a time. Put all your friends and objects on the first island."});current=null;return;}
-  current={type,name:m[2].trim(),props:{},line:n};items.push(current);if(current.type==="island"&&!island)island=current;
+  current={type,name,props:{},line:n};items.push(current);if(current.type==="island"&&!island)island=current;
  });
  if(!island)problems.push({line:1,message:"Add an island first, like: island Sunny Island"});
  return {items,problems,island};
@@ -80,7 +82,8 @@ function render(){
  for(let i=0;i<Math.min(trees,60);i++)decor.push('<span class="sprite" aria-label="tree">🌴</span>');
  for(let i=0;i<Math.min(flowers,60);i++)decor.push('<span class="sprite" aria-label="flower">🌺</span>');
  fixed.slice(0,120).forEach(x=>decor.push('<span class="sprite" title="'+esc(x.name)+'">'+icon(x)+'</span>'));
- const cards=actors.slice(0,120).map(x=>'<div class="thing"><div class="face">'+icon(x)+'</div><b>'+esc(x.name)+'</b><small>'+esc(ability(x))+'</small></div>');
+ const shades={black:"#222831",white:"#ffffff",red:"#ef7777",blue:"#78b9ed",green:"#80c99a",purple:"#b69ae8",pink:"#f3a9cf",yellow:"#f4d56e",orange:"#f3ad70",brown:"#a87955",gray:"#aab2bb",grey:"#aab2bb",turquoise:"#73d4ce"};
+  const cards=actors.slice(0,120).map(x=>{const c=(x.props.color||"").toLowerCase(),shade=shades[c],dark=["black","blue","purple","brown"].includes(c),style=shade?' style="background:'+shade+';color:'+(dark?"white":"#18384a")+'"':"";return '<div class="thing"'+style+'><div class="face">'+icon(x)+'</div><b>'+esc(x.name)+'</b><small>'+esc(ability(x))+'</small>';});
  ground.innerHTML='<div class="islandtitle">'+esc(island.name)+'</div>'+decor.join("")+cards.join("");
  $("worldCount").textContent="1 island · "+actors.length+" friends · "+(trees+fixed.filter(x=>x.type==="tree").length)+" trees · "+(flowers+fixed.filter(x=>x.type==="flower").length)+" flowers";
  $("worldWeather").textContent=weather.includes("night")?"🌙 Night sky":weather.includes("rain")||weather.includes("storm")?"🌧️ Rainy day":weather.includes("snow")?"❄️ Snowy day":weather.includes("rainbow")?"🌈 Rainbow sky":"☀️ Sunny day";
