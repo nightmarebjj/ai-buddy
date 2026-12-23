@@ -143,7 +143,7 @@ assert.equal(engine.normaliseForInstantRun("make 0 dogs"), null);
 assert.equal(engine.normaliseForInstantRun("make 13 dogs"), null);
 assert.equal(engine.parse("animal Dragon\n position 25,60").items.at(-1).props.position, "25,60");
 assert.equal(engine.parse("animal Tiger\n can Fly").items.at(-1).props.can[0], "fly");
-assert.equal(engine.parse("animal Rex\\n icon dragon").items.at(-1).props.icon, "dragon");
+assert.equal(engine.parse("animal Rex\n icon dragon").items.at(-1).props.icon, "dragon");
 assert.equal(engine.looksLikeNativeCode("animal Rex\\n icon dragon"), true);
 assert.ok(engine.normaliseForInstantRun("make a blue dragon named Rex").includes(" icon dragon"), "named objects preserve their visual kind");
 assert.ok(script.includes("item.props.icon||item.name"), "renderer uses the preserved visual kind");
