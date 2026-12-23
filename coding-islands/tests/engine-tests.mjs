@@ -147,9 +147,11 @@ assert.equal(engine.parse("animal Rex\n icon dragon").items.at(-1).props.icon, "
 assert.equal(engine.looksLikeNativeCode("animal Rex\\n icon dragon"), true);
 assert.ok(engine.normaliseForInstantRun("make a blue dragon named Rex").includes(" icon dragon"), "named objects preserve their visual kind");
 assert.ok(script.includes("item.props.icon||item.name"), "renderer uses the preserved visual kind");
-const iconStart = script.indexOf("const emojis=");
-const iconEnd = script.indexOf("function parse(source)", iconStart);
-const renderIcon = new Function(script.slice(iconStart, iconEnd) + "return icon;")();
+const emojiStart = script.indexOf("const emojis=");
+const emojiEnd = script.indexOf("};", emojiStart) + 2;
+const iconStart = script.indexOf("function icon(item){");
+const iconEnd = script.indexOf("function shapeKind(name){", iconStart);
+const renderIcon = new Function(script.slice(emojiStart, emojiEnd) + script.slice(iconStart, iconEnd) + "return icon;")();
 assert.equal(renderIcon({ type: "animal", name: "Rex", props: { icon: "dragon" } }), "🐉");
 assert.equal(renderIcon({ type: "object", name: "Bob", props: { icon: "ball" } }), "⚽");
 assert.equal(engine.itemPositionStyle({ props: { position: "25,60" } }), "position:absolute;left:25%;top:60%;");
