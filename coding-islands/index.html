@@ -148,7 +148,7 @@ function normaliseForInstantRun(source){
   value=value.replace(/\b(that|which)\s*$/i,"").trim();
   if(!value)return;
   const type=forcedType||typeFor(value);
-  if(type==="object"&&/\\b(mat|jiu.?jitsu)\\b/i.test(value)){
+  if(type==="object"&&/\b(mat|jiu.?jitsu)\b/i.test(value)){
    out[0]="island "+titleWords(value);current="island";
    if(color)out.push(" color "+color);
    if(size)out.push(" size "+size);
