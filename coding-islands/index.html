@@ -35,6 +35,7 @@ function parse(source){
  const items=[],problems=[];let current=null,island=null;
  source.replace(/\r/g,"").split("\n").forEach((raw,i)=>{
   const n=i+1,t=raw.trim();if(!t||t.startsWith("#")||t.startsWith("//"))return;
+  if(/^no\s+words\s+on\s+(?:the\s+)?(?:island|mat)$/i.test(t)){if(island)island.props.noWords="yes";else problems.push({line:n,message:"Add an island before using no words on island."});return;}
   if(raw.startsWith("\t")){problems.push({line:n,message:"Use one space instead of a tab for a detail."});return;}
   if(raw.startsWith(" ")){
    if(raw.startsWith("  ")){problems.push({line:n,message:"Too many spaces! Use exactly one before a detail."});return;}
@@ -96,10 +97,10 @@ function render(source=box.value){
  fixed.slice(0,120).forEach(x=>decor.push(x.type==="3d"?shapeMarkup(x):'<span class="sprite" title="'+esc(x.name)+'">'+icon(x)+'</span>'));
  const shades={black:"#222831",white:"#ffffff",red:"#ef7777",blue:"#78b9ed",green:"#80c99a",purple:"#b69ae8",pink:"#f3a9cf",yellow:"#f4d56e",orange:"#f3ad70",brown:"#a87955",gray:"#aab2bb",grey:"#aab2bb",turquoise:"#73d4ce",gold:"#e7bd52"};
  const cards=actors.slice(0,120).map(x=>{const c=(x.props.color||"").toLowerCase(),shade=shades[c],dark=["black","blue","purple","brown"].includes(c),style=shade?' style="background:'+shade+';color:'+(dark?"white":"#18384a")+'"':"",symbol=icon(x);return '<div class="thing"'+style+' title="'+esc(x.name)+'">'+(symbol?'<div class="face">'+symbol+'</div>':"")+'<b>'+esc(x.name)+'</b></div>';});
- ground.innerHTML=(isMat?"":'<div class="islandtitle">'+esc(island.name)+(clickColor(p.when)?' · click to change color':'')+'</div>')+decor.join("")+cards.join("");
+ ground.innerHTML=(isMat||p.noWords?"":'<div class="islandtitle">'+esc(island.name)+(clickColor(p.when)?' · click to change color':'')+'</div>')+decor.join("")+(p.noWords?cards.map(x=>x.replace(/<b>[\\s\\S]*?<\\/b>/g,"").replace(/ title="[^"]*"/g,"")).join(""):cards.join(""));
  const islandClickColor=clickColor(p.when);
  ground.style.cursor=islandClickColor?"pointer":"";
- ground.title=islandClickColor?(isMat?"Click the mat to change its color":"Click the island to change its color"):"";
+ ground.title=p.noWords?"":islandClickColor?(isMat?"Click the mat to change its color":"Click the island to change its color"):"";
  ground.onclick=islandClickColor?(event=>{
   if(event.target.closest(".thing,.sprite"))return;
   ground.style.background=shades[islandClickColor]||palette[islandClickColor]||"#e9ce83";
