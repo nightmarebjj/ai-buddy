@@ -49,7 +49,7 @@ function parse(source){
   if(raw.startsWith(" ")){
    if(raw.startsWith("  ")){problems.push({line:n,message:"Too many spaces! Use exactly one before a detail."});return;}
    if(/^(island|world|scene|character|animal|pet|object|tree|flower|building|vehicle|decoration|3d)\s+/i.test(raw.slice(1).trim())){problems.push({line:n,message:"Start a new thing at the left edge. Only its details get one space."});return;}
-   if(!current)current=implicitScene;
+   if(!current){problems.push({line:n,message:"Add a thing or scene before giving it details."});return;}
    const m=raw.slice(1).trim().match(/^([a-zA-Z][\w-]*)(?:\s+(.+))?$/);
    if(!m){problems.push({line:n,message:"Try a detail like color purple or can fly."});return;}
    const key=m[1].toLowerCase(),value=(m[2]||"yes").trim();
