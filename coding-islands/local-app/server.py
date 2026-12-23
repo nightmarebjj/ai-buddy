@@ -77,7 +77,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path in ("/", "/index.html"):
-            refresh_index_from_github()
+            threading.Thread(target=refresh_index_from_github, daemon=True).start()
             try:
                 data = INDEX_FILE.read_bytes()
             except OSError:
@@ -177,7 +177,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    refresh_index_from_github()
+    threading.Thread(target=refresh_index_from_github, daemon=True).start()
     if not INDEX_FILE.is_file():
         raise SystemExit("Missing index.html. Run the Coding Islands installer again.")
     server = ThreadingHTTPServer((HOST, PORT), Handler)
