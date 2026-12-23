@@ -100,7 +100,7 @@ function icon(item){
 function shapeKind(name){const n=name.toLowerCase();for(const k of ['sphere','cube','cylinder','cone','pyramid','torus','diamond','prism','capsule','ring'])if(n.includes(k))return k;return 'cube';}
 function shapeMarkup(item,noWords=false){
  const color=palette[(item.props.color||"blue").toLowerCase()]||"#78b9ed",kind=shapeKind(item.name),action=clickColor(item.props.when),act=(Array.isArray(item.props.can)?item.props.can[0]:item.props.can)||["fly","jump","swim","hop","run","sing","roar","dance","climb","talk"].find(k=>item.props[k])||"";
- return '<div class="shape3d '+kind+'"'+(action?' data-click-color="'+action+'" role="button" tabindex="0"':'')+(act?' data-ability="'+act+'"':'')+(noWords?'':' title="'+esc(item.name)+'"')+' style="--shape-color:'+color+'"><div class="solid"></div></div>';
+ return '<div class="shape3d '+kind+'"'+(action?' data-click-color="'+action+'"':'')+(act?' data-ability="'+act+'"':'')+((action||act)?' role="button" tabindex="0"':'')+(noWords?'':' title="'+esc(item.name)+'"')+' style="--shape-color:'+color+'"><div class="solid"></div></div>';
 }
 function ability(item){const out=[];Object.entries(item.props).forEach(([k,v])=>{if(k==="can")(Array.isArray(v)?v:[v]).forEach(action=>out.push("can "+action));else if(["fly","jump","swim","hop","run","sing","roar","dance","climb","talk"].includes(k))out.push("can "+k);});return out.slice(0,3).join(" · ")||item.props.size||item.type;}
 function number(v,fallback){const n=Number.parseInt(v,10);return Number.isFinite(n)&&n>=0?n:fallback;}
@@ -128,7 +128,7 @@ function render(source=box.value){
   if(x.type==="3d")decor.push(shapeMarkup(x,p.noWords));
   else{
    const shade=palette[(x.props.color||"").toLowerCase()]||"",size=(x.props.size||"").toLowerCase(),font=size==="huge"?"48px":size==="big"?"38px":size==="small"?"20px":"32px",action=clickColor(x.props.when),act=(Array.isArray(x.props.can)?x.props.can[0]:x.props.can)||["fly","jump","swim","hop","run","sing","roar","dance","climb","talk"].find(k=>x.props[k])||"";
-   decor.push('<span class="sprite"'+(action?' data-click-color="'+action+'" role="button" tabindex="0"':'')+(act?' data-ability="'+act+'"':'')+' style="'+(shade?'color:'+shade+';':'')+'font-size:'+font+'"'+(p.noWords?'':' title="'+esc(x.name)+'"')+'>'+icon(x)+'</span>');
+   decor.push('<span class="sprite"'+(action?' data-click-color="'+action+'"':'')+(act?' data-ability="'+act+'"':'')+((action||act)?' role="button" tabindex="0"':'')+' style="'+(shade?'color:'+shade+';':'')+'font-size:'+font+'"'+(p.noWords?'':' title="'+esc(x.name)+'"')+'>'+icon(x)+'</span>');
   }
  });
  const shades={black:"#222831",white:"#ffffff",red:"#ef7777",blue:"#78b9ed",green:"#80c99a",purple:"#b69ae8",pink:"#f3a9cf",yellow:"#f4d56e",orange:"#f3ad70",brown:"#a87955",gray:"#aab2bb",grey:"#aab2bb",turquoise:"#73d4ce",gold:"#e7bd52"};
