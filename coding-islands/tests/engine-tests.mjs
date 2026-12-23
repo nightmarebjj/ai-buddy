@@ -115,5 +115,10 @@ assert.ok(aiSystem.includes("left=20,50; center=50,50; right=80,50"), "AI unders
 assert.ok(aiSystem.includes("no more than 120 individual things"), "AI knows the object limit");
 assert.ok(script.includes("num_predict:1000"), "AI output budget is capped for speed");
 assert.ok(script.includes("for(let attempt=0;attempt<2;attempt++)"), "AI repair loop is limited to two passes");
+for (const action of ["fly", "jump", "swim", "hop", "run", "sing", "roar", "dance", "climb", "talk"]) {
+  assert.ok(html.includes("@keyframes act-" + action), "animation exists for " + action);
+  assert.ok(html.includes(".thing.perform-" + action), "character interaction exists for " + action);
+}
+assert.ok(html.includes(".thing:focus-visible,.sprite:focus-visible,.shape3d:focus-visible"), "keyboard focus is visible");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 23} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 44} checks.`);
