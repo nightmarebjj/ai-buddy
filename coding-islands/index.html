@@ -172,11 +172,19 @@ async function buildWithLocalAI(){
  status.className="status";status.textContent="Your computer's AI is understanding your idea. The first build can take a little longer...";
  errors.innerHTML="";
  try{
-  const response=await fetch(OLLAMA_CHAT_URL,{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   signal:AbortSignal.timeout(180000),
-   body:JSON.stringify({
+  // This is a loopback connection to Ollama on this same computer.
+  // Browsers with Local Network Access enforcement use this hint to distinguish
+  // a local service from an ordinary insecure HTTP subresource.
+  try{
+   if(navigator.permissions&&navigator.permissions.query){
+    const permission=await navigator.permissions.query({name:"loopback-network"});
+    if(permission.state==="denied")throw new Error("Firefox has blocked local access. Open Firefox Settings > Privacy & Security > Permissions > Device apps and services, then reset the permission for Coding Islands and allow it when asked.");
+   }
+  }catch(permissionError){
+   if(permissionError&&permissionError.message&&permissionError.message.startsWith("Firefox has blocked"))throw permissionError;
+   // Some browsers do not expose the loopback-network permission query.
+  }
+  const requestBody=JSON.stringify({
     model:OLLAMA_MODEL,
     messages:[
      {role:"system",content:OLLAMA_SYSTEM_PROMPT},
@@ -187,7 +195,16 @@ async function buildWithLocalAI(){
     think:false,
     keep_alive:"5m",
     options:{temperature:0.1}
-   })
+   });
+  const response=await fetch(OLLAMA_CHAT_URL,{
+   method:"POST",
+   mode:"cors",
+   credentials:"omit",
+   cache:"no-store",
+   headers:{"Content-Type":"application/json"},
+   targetAddressSpace:"loopback",
+   signal:AbortSignal.timeout(180000),
+   body:requestBody
   });
   const data=await response.json().catch(()=>({}));
   if(!response.ok){
@@ -208,7 +225,7 @@ async function buildWithLocalAI(){
   if(error.name==="TimeoutError"){
    status.textContent="The AI is taking a long time on this laptop. Try a shorter idea or a smaller model.";
   }else if(error instanceof TypeError){
-   status.textContent="I couldn't reach Ollama on this computer. Check that Ollama is running and allow Coding Islands to access your computer when Firefox asks.";
+   status.textContent="Firefox blocked the connection to Ollama. Check Firefox's Device apps and services permission for Coding Islands. If there was no permission popup, try refreshing Coding Islands and press RUN again; open the browser console only if it still fails.";
   }else{
    status.textContent=error.message||"The local AI builder had a problem. Please try again.";
   }
