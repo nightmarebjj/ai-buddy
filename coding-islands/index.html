@@ -334,7 +334,7 @@ function looksLikeNativeCode(source){
   return false;
  });
 }
-function cacheKey(source){return 'coding-islands-ai:v6:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function cacheKey(source){return 'coding-islands-ai:v7:'+String(source||'').trim().toLowerCase().replace(/\s+/g,' ');}
 async function runInstantly(){
  const source=box.value;
  if(!source.trim()){status.className='status bad';status.textContent='Write an idea first, then press RUN!';box.focus();return;}
