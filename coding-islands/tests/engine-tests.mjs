@@ -176,6 +176,9 @@ assert.equal(engine.removeUnrequestedWorld("island My Island\nanimal Dragon", "m
 const themedCode = engine.removeUnrequestedWorld("world Forest\n theme forest\nanimal Dragon", "make a dragon in a forest");
 assert.equal(themedCode, " theme forest\nanimal Dragon");
 assert.equal(engine.parse(themedCode).island.props.theme, "forest");
+const namedIconCode = engine.removeUnrequestedWorld("world My World\\nanimal Rex\\n icon dragon", "make a dragon named Rex");
+assert.equal(namedIconCode, "animal Rex\\n icon dragon");
+assert.equal(engine.parse(namedIconCode).items.at(-1).props.icon, "dragon");
 assert.equal(engine.removeUnrequestedWorld("world Dragon World\nanimal Rex", "make a dragon world"), "world Dragon World\nanimal Rex");
 assert.equal(engine.removeUnrequestedWorld("island My Island\nbuilding Dojo", "make a jiujitsu dojo"), "building Dojo");
 assert.equal(engine.removeUnrequestedWorld("island Jiu Jitsu Mat\n color blue", "make a jiujitsu mat"), "island Jiu Jitsu Mat\n color blue");
@@ -216,4 +219,4 @@ assert.ok(script.includes("themeGround[groundTheme]"), "scene themes tint the pl
 assert.ok(script.includes('weather==="night"?"space":weather==="snow"?"winter"'), "night and snow weather also tint the playable ground");
 assert.ok(script.includes("sceneTheme.includes(key)"), "named worlds infer their ground theme");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 128} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 130} checks.`);
