@@ -199,7 +199,7 @@ function normaliseForInstantRun(source){
   current="thing";
  }
  if(!seenIsland)output.unshift("island My Island");
- const headerIndex=output.findIndex(line=>/^island\s+.+$/i.test(line));
+ const headerIndex=output.findIndex(line=>/^(?:3d\s+)?island\s+.+$/i.test(line));
  if(headerIndex>=0&&islandProps.length)output.splice(headerIndex+1,0,...islandProps);
  return output.join("\n");
 }
