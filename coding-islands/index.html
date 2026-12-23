@@ -133,7 +133,7 @@ function render(source=box.value){
  ground.querySelectorAll(".thing[data-ability]").forEach(card=>{
   card.addEventListener("click",event=>{
    event.stopPropagation();
-   if(card.dataset.dragged==="yes"){delete card.dataset.dragged;return;}
+   if(card.dataset.dragged==="yes")return;
    const move=card.dataset.ability;if(!move)return;
    card.classList.remove("perform-"+move);void card.offsetWidth;card.classList.add("perform-"+move);
    window.setTimeout(()=>card.classList.remove("perform-"+move),1300);
@@ -141,7 +141,7 @@ function render(source=box.value){
   if(!card.dataset.clickColor)card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();card.click();}});
  });
  ground.querySelectorAll(".thing[data-click-color]").forEach(card=>{
-  const change=()=>{if(card.dataset.dragged==="yes"){delete card.dataset.dragged;return;}const target=card.dataset.clickColor,shade=shades[target]||palette[target];if(shade){card.style.background=shade;card.style.color=["black","blue","purple","brown"].includes(target)?"white":"#18384a";}};
+  const change=()=>{if(card.dataset.dragged==="yes")return;const target=card.dataset.clickColor,shade=shades[target]||palette[target];if(shade){card.style.background=shade;card.style.color=["black","blue","purple","brown"].includes(target)?"white":"#18384a";}};
   card.addEventListener("click",event=>{event.stopPropagation();change();});
   card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();card.click();}});
  });
@@ -162,7 +162,7 @@ function render(source=box.value){
    el.style.top=Math.max(0,Math.min(ground.clientHeight-el.offsetHeight,drag.top+dy))+"px";
    el.style.transform="none";el.style.zIndex="12";el.style.cursor="grabbing";
   });
-  const finish=()=>{if(drag&&drag.moved)el.dataset.dragged="yes";drag=null;el.style.cursor="grab";};
+  const finish=()=>{if(drag&&drag.moved){el.dataset.dragged="yes";window.setTimeout(()=>delete el.dataset.dragged,0);}drag=null;el.style.cursor="grab";};
   el.addEventListener("pointerup",finish);el.addEventListener("pointercancel",finish);
  });
  const islandClickColor=clickColor(p.when);
