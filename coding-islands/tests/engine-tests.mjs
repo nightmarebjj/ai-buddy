@@ -74,6 +74,10 @@ const instantCases = [
   "make a road",
   "make a pool",
   "make a playground",
+  "make a basketball court",
+  "make a hoop",
+  "make a soccer ball",
+  "make a skateboard",
   "make 3 balls",
   "make 2 blocks",
   "make 4 chairs",
@@ -206,9 +210,10 @@ assert.ok(script.includes('((action||act)?"button":"group")'), "interactive obje
 assert.ok(html.includes("width:76px;height:76px"), "3D shape containers scale with size");
 assert.ok(html.includes('road:"🛣️"') && html.includes('playground:"🛝"'), "common structures have matching icons");
 assert.ok(html.includes('block:"🧱"') && html.includes('planet:"🪐"'), "common props have matching icons");
+assert.ok(html.includes('goal:"🥅"') && html.includes('skateboard:"🛹"'), "sports props have matching icons");
 assert.ok(script.includes('size==="huge"?1.6'), "3D shapes support huge size");
 assert.ok(script.includes("themeGround[groundTheme]"), "scene themes tint the playable ground");
 assert.ok(script.includes('weather==="night"?"space":weather==="snow"?"winter"'), "night and snow weather also tint the playable ground");
 assert.ok(script.includes("sceneTheme.includes(key)"), "named worlds infer their ground theme");
 
-console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 123} checks.`);
+console.log(`Coding Islands engine tests passed: ${parserCases.length + instantCases.length + 128} checks.`);
